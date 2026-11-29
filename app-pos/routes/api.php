@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\IngredientController;
 use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\OperationsController;
 use App\Http\Controllers\Api\OutletController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\ProductController;
@@ -60,11 +62,23 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Products (FR-009 s/d FR-015)
         Route::get('/products', [ProductController::class, 'index']);
+        Route::post('/products/import-csv', [OperationsController::class, 'importProductsCsv']);
         Route::post('/products', [ProductController::class, 'store']);
         Route::post('/products/{id}', [ProductController::class, 'update']);
         Route::put('/products/{id}', [ProductController::class, 'update']);
         Route::delete('/products/{id}', [ProductController::class, 'destroy']);
         Route::get('/products/barcode/{barcode}', [ProductController::class, 'findByBarcode']);
+        Route::get('/products/{id}/recipe', [IngredientController::class, 'getRecipe']);
+        Route::put('/products/{id}/recipe', [IngredientController::class, 'saveRecipe']);
+        Route::put('/products/{id}/wholesale-tiers', [OperationsController::class, 'saveWholesaleTiers']);
+
+        // Raw Ingredients & Recipe/BoM Management ("Bedah Bahan")
+        Route::get('/ingredients', [IngredientController::class, 'index']);
+        Route::post('/ingredients', [IngredientController::class, 'store']);
+        Route::put('/ingredients/{id}', [IngredientController::class, 'update']);
+        Route::delete('/ingredients/{id}', [IngredientController::class, 'destroy']);
+        Route::post('/ingredients/adjust', [IngredientController::class, 'adjustStock']);
+        Route::get('/ingredients/movements', [IngredientController::class, 'movements']);
 
         // Inventory & Stock Management (FR-016 s/d FR-020)
         Route::get('/inventory', [InventoryController::class, 'index']);
@@ -95,6 +109,22 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reports/dashboard', [ReportController::class, 'dashboard']);
         Route::get('/reports/sales', [ReportController::class, 'salesReport']);
         Route::get('/reports/profit', [ReportController::class, 'profitReport']);
+        Route::get('/reports/export', [OperationsController::class, 'exportReport']);
+        Route::get('/reports/commissions', [OperationsController::class, 'commissionReport']);
+
+        // Tiered Opt-In Operations (Starter+, Business+, Pro)
+        Route::get('/expenses', [OperationsController::class, 'indexExpenses']);
+        Route::post('/expenses', [OperationsController::class, 'storeExpense']);
+        Route::delete('/expenses/{id}', [OperationsController::class, 'deleteExpense']);
+        Route::get('/suppliers', [OperationsController::class, 'indexSuppliers']);
+        Route::post('/suppliers', [OperationsController::class, 'storeSupplier']);
+        Route::delete('/suppliers/{id}', [OperationsController::class, 'deleteSupplier']);
+        Route::get('/purchases', [OperationsController::class, 'indexPurchases']);
+        Route::post('/purchases', [OperationsController::class, 'storePurchase']);
+        Route::post('/purchases/{id}/receive', [OperationsController::class, 'receivePurchase']);
+        Route::get('/staff/executors', [OperationsController::class, 'serviceExecutors']);
+        Route::get('/pos/receivables', [OperationsController::class, 'indexReceivables']);
+        Route::post('/pos/receivables/{id}/pay', [OperationsController::class, 'payReceivable']);
     });
 
     // Client Account Portal (Wajib Login/Register untuk Sewa Layanan atau Konsultasi Custom)

@@ -189,7 +189,9 @@ class ShiftController extends Controller
 
             $initialCash = (float) $shift->initial_cash;
             $cashSales = (float) $shift->cash_sales_total;
-            $expectedCash = $initialCash + $cashSales;
+            $cashIn = (float) ($shift->cash_in_total ?? 0);
+            $cashOut = (float) ($shift->cash_out_total ?? 0);
+            $expectedCash = $initialCash + $cashSales + $cashIn - $cashOut;
             $actualCash = (float) $validated['actual_cash'];
             $cashVariance = $actualCash - $expectedCash; // Selisih (+ lebih, - kurang)
             $varianceStatus = $cashVariance == 0 ? 'MATCH' : ($cashVariance > 0 ? 'SURPLUS' : 'DEFICIT');
@@ -234,6 +236,8 @@ class ShiftController extends Controller
                         'transactions_count' => $txCount,
                         'initial_cash' => $initialCash,
                         'cash_sales' => $cashSales,
+                        'cash_in_total' => $cashIn,
+                        'cash_out_total' => $cashOut,
                         'non_cash_sales' => (float) $shift->non_cash_sales_total,
                         'expected_cash' => $expectedCash,
                         'actual_cash' => $actualCash,

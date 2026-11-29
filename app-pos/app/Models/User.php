@@ -22,6 +22,7 @@ class User extends Authenticatable
         'phone',
         'nik',
         'job_title',
+        'service_commission_rate',
         'password',
         'role', // superadmin, owner, admin, cashier
         'is_active',
@@ -38,6 +39,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'service_commission_rate' => 'float',
         ];
     }
 

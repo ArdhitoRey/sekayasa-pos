@@ -36,7 +36,7 @@ class StaffController extends Controller
             ->with('outlet:id,name')
             ->orderByRaw("CASE WHEN role = 'owner' THEN 0 WHEN role = 'admin' THEN 1 ELSE 2 END")
             ->latest('id')
-            ->get(['id', 'business_id', 'outlet_id', 'name', 'email', 'phone', 'job_title', 'role', 'is_active', 'email_verified_at', 'created_at']);
+            ->get(['id', 'business_id', 'outlet_id', 'name', 'email', 'phone', 'job_title', 'service_commission_rate', 'role', 'is_active', 'email_verified_at', 'created_at']);
 
         return response()->json([
             'status' => 'success',
@@ -72,6 +72,7 @@ class StaffController extends Controller
             'email' => 'required|email|unique:users,email',
             'phone' => 'nullable|string|max:25',
             'job_title' => 'nullable|string|max:100',
+            'service_commission_rate' => 'nullable|numeric|min:0|max:100',
             'role' => 'required|in:admin,cashier',
             'outlet_id' => 'required|integer|exists:outlets,id',
             'password' => 'required|string|min:6',
@@ -104,6 +105,7 @@ class StaffController extends Controller
                 'email' => $validated['email'],
                 'phone' => !empty($validated['phone']) ? trim($validated['phone']) : null,
                 'job_title' => !empty($validated['job_title']) ? trim($validated['job_title']) : ($validated['role'] === 'admin' ? 'Admin Toko' : 'Kasir'),
+                'service_commission_rate' => round((float) ($validated['service_commission_rate'] ?? 0), 2),
                 'role' => $validated['role'],
                 'password' => Hash::make($validated['password']),
                 'email_verified_at' => now(),
@@ -147,6 +149,7 @@ class StaffController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'phone' => 'nullable|string|max:25',
             'job_title' => 'nullable|string|max:100',
+            'service_commission_rate' => 'sometimes|nullable|numeric|min:0|max:100',
             'role' => 'sometimes|required|in:admin,cashier',
             'outlet_id' => 'sometimes|required|integer|exists:outlets,id',
             'is_active' => 'sometimes|boolean',
@@ -241,7 +244,10 @@ class StaffController extends Controller
             'receipt_footer' => 'nullable|string|max:255',
         ]);
 
-        $owner->business->update($validated);
+        $business = Business::findOrFail($owner->business_id);
+        $business->update($validated);
+        $freshProfileBiz = $business->fresh();
+        $owner->setRelation('business', $freshProfileBiz);
 
         ActivityLog::record(
             $owner->business_id,
@@ -256,7 +262,7 @@ class StaffController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Profil bisnis berhasil diperbarui.',
-            'data' => $owner->business->fresh(),
+            'data' => $freshProfileBiz,
         ]);
     }
 
@@ -268,25 +274,47 @@ class StaffController extends Controller
         $owner = $this->ensureOwner($request);
         $allowedKeys = array_keys(\App\Models\Business::defaultFeatureSettings());
 
-        $rules = ['feature_settings' => 'sometimes|array'];
+        $rules = [
+            'pos_focus_mode' => 'sometimes|in:product,service,both',
+            'feature_settings' => 'sometimes|array',
+        ];
         foreach ($allowedKeys as $k) {
             $rules[$k] = 'sometimes|boolean';
             $rules["feature_settings.{$k}"] = 'sometimes|boolean';
         }
         $validated = $request->validate($rules);
         $incoming = array_merge(
-            collect($validated)->except(['feature_settings'])->toArray(),
+            collect($validated)->except(['feature_settings', 'pos_focus_mode'])->toArray(),
             is_array($validated['feature_settings'] ?? null) ? $validated['feature_settings'] : []
         );
 
-        $current = $owner->business->resolvedFeatureSettings();
+        $businessModel = Business::findOrFail($owner->business_id);
+        $planReqs = Business::planFeatureRequirements();
+        $current = $businessModel->resolvedFeatureSettings();
         foreach ($incoming as $k => $v) {
-            if (array_key_exists($k, $current)) {
-                $current[$k] = (bool) $v;
+            if (!array_key_exists($k, $current)) {
+                continue;
             }
+            $boolVal = (bool) $v;
+            if ($boolVal && !$businessModel->planSupportsFeature($k)) {
+                $req = $planReqs[$k] ?? ['min_plan' => 'Business', 'title' => $k];
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'UPGRADE_REQUIRED',
+                    'required_plan' => $req['min_plan'],
+                    'message' => "Fitur \"{$req['title']}\" hanya tersedia mulai Paket {$req['min_plan']}. Upgrade paket Anda untuk mengaktifkan fitur ini.",
+                ], 403);
+            }
+            $current[$k] = $boolVal;
         }
 
-        $owner->business->update(['feature_settings' => $current]);
+        $updatePayload = ['feature_settings' => $current];
+        if (!empty($validated['pos_focus_mode'])) {
+            $updatePayload['pos_focus_mode'] = $validated['pos_focus_mode'];
+        }
+        $businessModel->update($updatePayload);
+        $freshBiz = $businessModel->fresh();
+        $owner->setRelation('business', $freshBiz);
 
         ActivityLog::record(
             $owner->business_id,
@@ -294,14 +322,17 @@ class StaffController extends Controller
             'business_feature_settings_updated',
             'Business',
             $owner->business_id,
-            ['feature_settings' => $current],
+            ['pos_focus_mode' => $freshBiz->resolvedFocusMode(), 'feature_settings' => $current],
             $request->ip()
         );
 
+        $responseSettings = $freshBiz->resolvedFeatureSettings();
+
         return response()->json([
             'status' => 'success',
-            'message' => 'Pengaturan tombol dan akses fitur kasir/admin berhasil disimpan.',
-            'data' => $owner->business->fresh()->resolvedFeatureSettings(),
+            'message' => 'Pengaturan fokus usaha, modul menu Owner/Admin, dan fitur Kasir POS berhasil disimpan.',
+            'pos_focus_mode' => $freshBiz->resolvedFocusMode(),
+            'data' => $responseSettings,
         ]);
     }
 }

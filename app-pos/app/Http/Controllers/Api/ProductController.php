@@ -37,13 +37,31 @@ class ProductController extends Controller
             }
             $outletId = $user->outlet_id;
         }
-        if ($outletId) {
-            Outlet::where('business_id', $businessId)->findOrFail($outletId);
-        }
+        $business = $user->business;
+        $focusMode = $business ? $business->resolvedFocusMode() : 'both';
+        $outlet = $outletId ? Outlet::where('business_id', $businessId)->findOrFail($outletId) : null;
+        $settings = $business ? $business->resolvedFeatureSettings($outlet) : [];
+        $bomEnabled = !empty($settings['feature_bom_recipes']) && $focusMode !== 'service';
+
+        $wholesaleEnabled = !empty($settings['feature_wholesale_pricing']);
 
         $query = Product::where('business_id', $businessId)
-            ->with(['category', 'unit'])
+            ->with(['category', 'unit', 'recipes.ingredient', 'wholesaleTiers'])
+            ->withCount('recipes')
             ->where('is_active', true);
+
+        if ($request->boolean('for_pos')) {
+            if ($focusMode === 'product') {
+                $query->where('item_type', 'product');
+            } elseif ($focusMode === 'service') {
+                $query->where('item_type', 'service');
+            }
+        }
+        if ($itemTypeFilter = $request->query('item_type')) {
+            if (in_array($itemTypeFilter, ['product', 'service'], true)) {
+                $query->where('item_type', $itemTypeFilter);
+            }
+        }
 
         // Search by name, SKU, or barcode (FR-014)
         if ($search = $request->query('search')) {
@@ -59,16 +77,34 @@ class ProductController extends Controller
             $query->where('category_id', $catId);
         }
 
-        $products = $query->get()->map(function ($product) use ($outletId, $user) {
-            $stock = 0;
-            if ($outletId) {
-                $inv = Inventory::where('outlet_id', $outletId)
-                    ->where('product_id', $product->id)
-                    ->first();
-                $stock = $inv ? $inv->stock_quantity : 0;
+        $products = $query->get()->map(function ($product) use ($outletId, $user, $bomEnabled, $wholesaleEnabled) {
+            if ($product->isService()) {
+                $product->current_stock = null;
+                $product->is_low_stock = false;
+                $product->uses_active_recipe = false;
+            } elseif ($product->uses_recipe && $bomEnabled) {
+                $portions = $product->estimateRecipePortionsForOutlet($outletId ? (int) $outletId : null);
+                $product->current_stock = $portions;
+                $product->is_low_stock = $portions <= $product->min_stock_alert;
+                $product->uses_active_recipe = true;
+            } else {
+                $stock = 0;
+                if ($outletId) {
+                    $inv = Inventory::where('outlet_id', $outletId)
+                        ->where('product_id', $product->id)
+                        ->first();
+                    $stock = $inv ? $inv->stock_quantity : 0;
+                }
+                $product->current_stock = $stock;
+                $product->is_low_stock = $stock <= $product->min_stock_alert;
+                $product->uses_active_recipe = false;
             }
-            $product->current_stock = $stock;
-            $product->is_low_stock = $stock <= $product->min_stock_alert;
+
+            // Never expose raw recipe ingredients/costs in catalog listing
+            $product->unsetRelation('recipes');
+            if (!$wholesaleEnabled) {
+                $product->setRelation('wholesaleTiers', collect());
+            }
             if ($user->role !== 'owner') {
                 $product->makeHidden('buy_price');
             }
@@ -100,13 +136,35 @@ class ProductController extends Controller
             }
         }
 
+        $business = $user->business;
+        $focusMode = $business ? $business->resolvedFocusMode() : 'both';
+        $settings = $business ? $business->resolvedFeatureSettings() : [];
+
+        $requestedType = $request->input('item_type');
+        $resolvedType = $requestedType ?: ($focusMode === 'service' ? 'service' : 'product');
+        $usesRecipeRequested = filter_var($request->input('uses_recipe', false), FILTER_VALIDATE_BOOLEAN);
+
+        if ($focusMode === 'service' && $resolvedType === 'product') {
+            return response()->json(['status' => 'error', 'message' => 'Bisnis saat ini fokus pada Penjualan Jasa Saja. Ubah fokus usaha di Pengaturan Fitur untuk menambah Produk Fisik.'], 422);
+        }
+        if ($focusMode === 'product' && $resolvedType === 'service') {
+            return response()->json(['status' => 'error', 'message' => 'Bisnis saat ini fokus pada Penjualan Produk Saja. Ubah fokus usaha di Pengaturan Fitur untuk menambah Jasa.'], 422);
+        }
+        if ($resolvedType === 'product' && $usesRecipeRequested && empty($settings['feature_bom_recipes'])) {
+            return response()->json(['status' => 'error', 'message' => 'Modul Bahan Baku & Resep sedang dinonaktifkan oleh Owner.'], 422);
+        }
+
+        $requireBuyPrice = ($user->role === 'owner' && $resolvedType === 'product' && !$usesRecipeRequested);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'item_type' => 'nullable|in:product,service',
+            'uses_recipe' => 'nullable|boolean',
             'category_id' => 'nullable|exists:categories,id',
             'unit_id' => 'nullable|exists:units,id',
             'sku' => 'nullable|string|max:50',
             'barcode' => 'nullable|string|max:50',
-            'buy_price' => ($user->role === 'owner' ? 'required|numeric|min:0' : 'nullable|numeric|min:0'),
+            'buy_price' => ($requireBuyPrice ? 'required|numeric|min:0' : 'nullable|numeric|min:0'),
             'sell_price' => 'required|numeric|min:0',
             'min_stock_alert' => 'nullable|integer|min:0',
             'initial_stock' => 'nullable|integer|min:0',
@@ -130,7 +188,7 @@ class ProductController extends Controller
         $imagePath = $request->file('image')->store('products', 'public');
 
         try {
-            return DB::transaction(function () use ($user, $validated, $imagePath, $request) {
+            return DB::transaction(function () use ($user, $validated, $imagePath, $request, $resolvedType, $usesRecipeRequested) {
                 $business = Business::where('id', $user->business_id)->lockForUpdate()->first();
                 $limits = $business ? $business->planLimits() : ['max_products' => 150, 'plan_name' => 'Default'];
                 $currentCount = Product::where('business_id', $user->business_id)->where('is_active', true)->count();
@@ -142,23 +200,28 @@ class ProductController extends Controller
                     ], 403);
                 }
 
+                $isService = $resolvedType === 'service';
+                $usesRecipe = !$isService && $usesRecipeRequested;
+
                 $product = Product::create([
                     'business_id' => $user->business_id,
                     'category_id' => $validated['category_id'] ?? null,
                     'unit_id' => $validated['unit_id'] ?? null,
                     'name' => $validated['name'],
+                    'item_type' => $resolvedType,
+                    'uses_recipe' => $usesRecipe,
                     'sku' => $validated['sku'] ?? null,
                     'barcode' => $validated['barcode'] ?? null,
-                    'buy_price' => $user->role === 'owner' ? $validated['buy_price'] : 0,
+                    'buy_price' => ($user->role === 'owner' && !$usesRecipe) ? (float) ($validated['buy_price'] ?? 0) : 0,
                     'sell_price' => $validated['sell_price'],
-                    'min_stock_alert' => $validated['min_stock_alert'] ?? 5,
+                    'min_stock_alert' => $isService ? 0 : ($validated['min_stock_alert'] ?? 5),
                     'image_path' => $imagePath,
                     'is_active' => true,
                 ]);
 
-                // Set initial stock if provided
+                // Set initial stock ONLY for standard non-recipe physical products
                 $outletId = $validated['outlet_id'] ?? $user->outlet_id;
-                if ($outletId && isset($validated['initial_stock']) && $validated['initial_stock'] > 0) {
+                if (!$isService && !$usesRecipe && $outletId && isset($validated['initial_stock']) && $validated['initial_stock'] > 0) {
                     Inventory::updateOrCreate(
                         ['outlet_id' => $outletId, 'product_id' => $product->id],
                         ['business_id' => $user->business_id, 'stock_quantity' => $validated['initial_stock']]
@@ -222,6 +285,8 @@ class ProductController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
+            'item_type' => 'nullable|in:product,service',
+            'uses_recipe' => 'nullable|boolean',
             'category_id' => 'nullable|exists:categories,id',
             'unit_id' => 'nullable|exists:units,id',
             'sku' => 'nullable|string|max:50',
@@ -233,7 +298,25 @@ class ProductController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+        $businessModel = $user->business;
+        $focusMode = $businessModel ? $businessModel->resolvedFocusMode() : 'both';
+        $settings = $businessModel ? $businessModel->resolvedFeatureSettings() : [];
+
         $data = collect($validated)->except(['image'])->toArray();
+        if (array_key_exists('item_type', $data) && !empty($data['item_type'])) {
+            if ($focusMode === 'service' && $data['item_type'] === 'product') {
+                return response()->json(['status' => 'error', 'message' => 'Bisnis dalam Mode Fokus Jasa Saja tidak dapat mengubah item menjadi Produk Fisik.'], 422);
+            }
+            if ($focusMode === 'product' && $data['item_type'] === 'service') {
+                return response()->json(['status' => 'error', 'message' => 'Bisnis dalam Mode Fokus Produk Saja tidak dapat mengubah item menjadi Jasa.'], 422);
+            }
+            if ($data['item_type'] === 'service') {
+                $data['uses_recipe'] = false;
+            }
+        }
+        if (!empty($data['uses_recipe']) && empty($settings['feature_bom_recipes'])) {
+            return response()->json(['status' => 'error', 'message' => 'Modul Bahan Baku & Resep sedang dinonaktifkan oleh Owner.'], 422);
+        }
         // Admin cannot view or overwrite supplier HPP (buy_price)
         if ($user->role !== 'owner') {
             unset($data['buy_price']);
@@ -336,11 +419,11 @@ class ProductController extends Controller
             $outletId = $outlet?->id;
         }
 
-        if ($user->role === 'cashier' && $user->business) {
-            $settings = $user->business->resolvedFeatureSettings($outlet);
-            if (empty($settings['pos_allow_barcode'])) {
-                return response()->json(['status' => 'error', 'message' => 'Pemilik bisnis menonaktifkan fitur scan barcode pada outlet ini.'], 403);
-            }
+        $business = $user->business;
+        $focusMode = $business ? $business->resolvedFocusMode() : 'both';
+        $settings = $business ? $business->resolvedFeatureSettings($outlet) : [];
+        if ($user->role === 'cashier' && $business && empty($settings['pos_allow_barcode'])) {
+            return response()->json(['status' => 'error', 'message' => 'Pemilik bisnis menonaktifkan fitur scan barcode pada outlet ini.'], 403);
         }
 
         $product = Product::where('business_id', $user->business_id)
@@ -349,15 +432,25 @@ class ProductController extends Controller
             ->with(['category', 'unit'])
             ->first();
 
-        if (!$product) {
+        if (!$product || ($focusMode === 'product' && $product->isService()) || ($focusMode === 'service' && !$product->isService())) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Produk dengan barcode ' . $barcode . ' tidak ditemukan',
             ], 404);
         }
 
-        $inv = Inventory::where('outlet_id', $outletId)->where('product_id', $product->id)->first();
-        $product->current_stock = $inv ? $inv->stock_quantity : 0;
+        $bomEnabled = !empty($settings['feature_bom_recipes']) && $focusMode !== 'service';
+        if ($product->isService()) {
+            $product->current_stock = null;
+            $product->uses_active_recipe = false;
+        } elseif ($product->uses_recipe && $bomEnabled) {
+            $product->current_stock = $product->estimateRecipePortionsForOutlet($outletId ? (int) $outletId : null);
+            $product->uses_active_recipe = true;
+        } else {
+            $inv = Inventory::where('outlet_id', $outletId)->where('product_id', $product->id)->first();
+            $product->current_stock = $inv ? $inv->stock_quantity : 0;
+            $product->uses_active_recipe = false;
+        }
         if ($user->role !== 'owner') {
             $product->makeHidden('buy_price');
         }

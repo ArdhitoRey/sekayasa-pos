@@ -28,6 +28,9 @@ class InventoryController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Pemilik bisnis menonaktifkan akses pemantauan stok untuk Admin.'], 403);
             }
         }
+        if ($user->business && $user->business->resolvedFocusMode() === 'service') {
+            return response()->json(['status' => 'error', 'message' => 'Bisnis dalam Mode Fokus Jasa Saja tidak menggunakan inventori stok fisik.'], 403);
+        }
         $outletId = $request->query('outlet_id', $user->outlet_id);
         if ($outletId) {
             Outlet::where('business_id', $user->business_id)->findOrFail($outletId);
@@ -35,6 +38,8 @@ class InventoryController extends Controller
 
         $products = Product::where('business_id', $user->business_id)
             ->where('is_active', true)
+            ->where('item_type', 'product')
+            ->where('uses_recipe', false)
             ->with(['category', 'unit'])
             ->get()
             ->map(function ($product) use ($outletId, $user) {
@@ -87,7 +92,10 @@ class InventoryController extends Controller
         if (!$outlet->is_active) {
             return response()->json(['status' => 'error', 'message' => 'Outlet tujuan sedang dinonaktifkan.'], 422);
         }
-        Product::where('business_id', $user->business_id)->where('is_active', true)->findOrFail($validated['product_id']);
+        $targetProd = Product::where('business_id', $user->business_id)->where('is_active', true)->findOrFail($validated['product_id']);
+        if ($targetProd->isService() || $targetProd->uses_recipe) {
+            return response()->json(['status' => 'error', 'message' => 'Item jasa tidak memiliki stok, dan produk ber-resep memotong stok melalui modul Bahan Baku.'], 422);
+        }
 
         return DB::transaction(function () use ($user, $validated, $request) {
             $inventory = Inventory::where('outlet_id', $validated['outlet_id'])
@@ -174,6 +182,22 @@ class InventoryController extends Controller
         if (!$user->canManageOperations()) {
             return response()->json(['status' => 'error', 'message' => 'Hanya Owner atau Admin yang dapat melakukan transfer stok antar-outlet.'], 403);
         }
+        $business = $user->business;
+        if (!$business || !$business->planSupportsFeature('feature_stock_transfer')) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'UPGRADE_REQUIRED',
+                'required_plan' => 'Business',
+                'message' => 'Fitur Transfer Stok Antar-Cabang hanya tersedia mulai Paket Business.',
+            ], 403);
+        }
+        if (!$business->isFeatureActive('feature_stock_transfer')) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FEATURE_DISABLED',
+                'message' => 'Fitur Transfer Stok Antar-Cabang saat ini dinonaktifkan. Owner dapat mengaktifkannya di Pengaturan Fitur.',
+            ], 403);
+        }
         if ($user->role === 'admin' && $user->business) {
             $settings = $user->business->resolvedFeatureSettings();
             if (empty($settings['admin_manage_inventory'])) {
@@ -193,7 +217,10 @@ class InventoryController extends Controller
         if (!$fromOutlet->is_active || !$toOutlet->is_active) {
             return response()->json(['status' => 'error', 'message' => 'Outlet asal atau tujuan sedang dinonaktifkan.'], 422);
         }
-        Product::where('business_id', $user->business_id)->where('is_active', true)->findOrFail($validated['product_id']);
+        $targetProd = Product::where('business_id', $user->business_id)->where('is_active', true)->findOrFail($validated['product_id']);
+        if ($targetProd->isService() || $targetProd->uses_recipe) {
+            return response()->json(['status' => 'error', 'message' => 'Item jasa tidak memiliki stok, dan produk ber-resep memotong stok melalui modul Bahan Baku.'], 422);
+        }
 
         return DB::transaction(function () use ($user, $validated, $request) {
             $fromOutletId = (int) $validated['from_outlet_id'];

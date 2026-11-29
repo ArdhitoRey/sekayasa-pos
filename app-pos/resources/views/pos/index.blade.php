@@ -73,6 +73,10 @@
             <button x-show="!isPreviewMode && activeShift" @click="openCloseShiftModal()" class="h-8 px-2.5 sm:px-3 bg-[#143B32] hover:border-[#34D399] border border-[rgba(51,65,85,0.75)] text-[#FFFFFF] rounded-md text-xs font-semibold transition">
                 Tutup Shift
             </button>
+            <button x-show="!isPreviewMode && activeShift && hasOptInPosFeature('feature_expenses_cashflow')" @click="openPosCashModal()" x-cloak class="h-8 px-2.5 sm:px-3 bg-[#143B32] hover:border-[#34D399] border border-[rgba(51,65,85,0.75)] text-[#34D399] rounded-md text-xs font-semibold transition flex items-center gap-1.5" title="Catat Kas Masuk / Keluar Laci">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>± Kas Laci</span>
+            </button>
 
             <button x-show="hasPosFeature('pos_allow_history')" @click="openHistoryModal()" class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-md text-xs font-semibold text-[#CBD5E1] hover:text-[#34D399] transition flex items-center gap-1.5" title="Riwayat Transaksi">
                 <i data-lucide="history" class="w-3.5 h-3.5 shrink-0"></i>
@@ -138,7 +142,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-2.5 shrink-0">
                 <div class="relative flex-1 min-w-[200px]">
                     <i data-lucide="search" class="w-4 h-4 text-[#0D7A5F] absolute left-3 top-2.5"></i>
-                    <input type="text" x-model="searchQuery" @input.debounce.200ms="filterProducts()" placeholder="Cari nama produk, SKU, atau kategori..." class="w-full pl-9 pr-8 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded-md text-xs text-[#0D2620] placeholder-[#475569]/60 focus:outline-none focus:border-[#0D7A5F]">
+                    <input type="text" x-model="searchQuery" @input.debounce.200ms="filterProducts()" :placeholder="businessFocusMode === 'service' ? 'Cari layanan jasa, SKU, atau kategori...' : 'Cari nama produk, jasa, SKU, atau kategori...'" class="w-full pl-9 pr-8 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded-md text-xs text-[#0D2620] placeholder-[#475569]/60 focus:outline-none focus:border-[#0D7A5F]">
                     <button x-show="searchQuery" @click="searchQuery = ''; filterProducts()" class="absolute right-2.5 top-2 text-[#475569]">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -174,8 +178,15 @@
                     </div>
                 </div>
 
+                <!-- Filter Tipe Item Produk / Jasa (Saat Mode Gabungan & Toggle Aktif) -->
+                <div x-show="businessFocusMode === 'both' && hasPosFeature('pos_show_type_filter')" class="flex items-center gap-0.5 p-0.5 bg-white border border-[rgba(15,23,42,0.12)] rounded-md text-[11px] font-semibold">
+                    <button type="button" @click="posTypeFilter = 'all'; filterProducts()" class="px-2.5 py-1.5 rounded transition" :class="posTypeFilter === 'all' ? 'bg-[#0D2620] text-[#34D399]' : 'text-slate-600 hover:bg-slate-50'">Semua</button>
+                    <button type="button" @click="posTypeFilter = 'product'; filterProducts()" class="px-2.5 py-1.5 rounded transition" :class="posTypeFilter === 'product' ? 'bg-[#0D2620] text-[#34D399]' : 'text-slate-600 hover:bg-slate-50'">Produk</button>
+                    <button type="button" @click="posTypeFilter = 'service'; filterProducts()" class="px-2.5 py-1.5 rounded transition" :class="posTypeFilter === 'service' ? 'bg-[#0D2620] text-[#34D399]' : 'text-slate-600 hover:bg-slate-50'">Jasa</button>
+                </div>
+
                 <!-- Custom Stock Filter Dropdown -->
-                <div class="relative flex-1 sm:flex-none" @click.outside="if (openPosDropdown === 'stock') openPosDropdown = null">
+                <div x-show="businessFocusMode !== 'service'" class="relative flex-1 sm:flex-none" @click.outside="if (openPosDropdown === 'stock') openPosDropdown = null">
                     <button type="button" @click="togglePosDropdown('stock')"
                         class="w-full sm:w-auto px-3 py-2 bg-white border border-[rgba(15,23,42,0.12)] hover:border-[#0D7A5F] rounded-md text-xs font-medium text-[#0D2620] flex items-center gap-2 sm:min-w-[145px] justify-between transition">
                         <span class="truncate" x-text="activePosStockLabel"></span>
@@ -218,10 +229,19 @@
                                         loading="lazy"
                                         onerror="this.src='/assets/products/default-product.svg'"
                                         class="w-full h-full object-cover">
-                                    <span :class="product.current_stock > 10 ? 'bg-white/95 text-slate-700 border-slate-200' : (product.current_stock > 0 ? 'bg-amber-50/95 text-amber-800 border-amber-300' : 'bg-rose-600 text-white border-rose-600')"
-                                        class="absolute top-2 right-2 text-[10px] px-1.5 py-0.5 rounded border font-semibold shadow-xs">
-                                        Stok: <span x-text="product.current_stock"></span>
-                                    </span>
+                                    <template x-if="hasPosFeature('pos_show_stock_badge')">
+                                        <div>
+                                            <span x-show="product.item_type === 'service'"
+                                                class="absolute top-2 right-2 text-[10px] px-1.5 py-0.5 rounded border font-semibold shadow-xs bg-sky-50/95 text-sky-800 border-sky-200">
+                                                Jasa
+                                            </span>
+                                            <span x-show="product.item_type !== 'service'"
+                                                :class="Number(product.current_stock || 0) > 10 ? 'bg-white/95 text-slate-700 border-slate-200' : (Number(product.current_stock || 0) > 0 ? 'bg-amber-50/95 text-amber-800 border-amber-300' : 'bg-rose-600 text-white border-rose-600')"
+                                                class="absolute top-2 right-2 text-[10px] px-1.5 py-0.5 rounded border font-semibold shadow-xs">
+                                                <span x-text="product.uses_active_recipe ? 'Porsi: ' : 'Stok: '"></span><span x-text="product.current_stock ?? 0"></span>
+                                            </span>
+                                        </div>
+                                    </template>
                                 </div>
                                 <div class="p-2.5 sm:p-3 pb-0">
                                     <span class="text-[10px] font-semibold uppercase tracking-wider text-[#0D7A5F]" x-text="product.category ? product.category.name : 'Umum'"></span>
@@ -332,20 +352,47 @@
             <!-- Cart Items List -->
             <div class="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2">
                 <template x-for="(item, index) in cart" :key="item.product_id">
-                    <div class="flex items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-[#F7FAF9] rounded border border-[rgba(15,23,42,0.12)]">
+                    <div class="flex items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-[#F7FAF9] rounded-lg border border-slate-200">
                         <div class="flex-1 min-w-0">
-                            <div class="text-xs font-bold text-[#0D2620] truncate" x-text="item.name"></div>
-                            <div class="text-[11px] text-[#475569] mt-0.5" x-text="formatRupiah(item.price)"></div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-[#0D2620] truncate" x-text="item.name"></span>
+                                <span x-show="item.wholesale_applied" class="px-1.5 py-0.5 rounded bg-[#E6F4EF] border border-[#0D7A5F]/25 text-[#0D7A5F] text-[9px] font-bold shrink-0">Grosir</span>
+                            </div>
+                            <div class="text-[11px] text-[#475569] mt-0.5 tabular-nums" x-text="formatRupiah(item.price)"></div>
+                            <div x-show="hasOptInPosFeature('feature_staff_commission') && serviceExecutors.length > 0 && (item.item_type === 'service' || businessFocusMode !== 'product')"
+                                class="mt-1.5 relative" @click.outside="if (openPosDropdown === 'cartPerf_' + item.product_id) openPosDropdown = null">
+                                <button type="button" @click="togglePosDropdown('cartPerf_' + item.product_id)"
+                                    class="w-full px-2 py-1 bg-white border border-slate-200 hover:border-[#0D7A5F] rounded-md text-[10px] font-semibold text-slate-700 flex items-center justify-between gap-1.5 transition">
+                                    <span class="truncate" x-text="item.performed_by_user_id ? ('Petugas: ' + getExecutorLabel(item.performed_by_user_id)) : 'Pilih Petugas / Kapster (Opsional)'"></span>
+                                    <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div x-show="openPosDropdown === 'cartPerf_' + item.product_id" x-transition
+                                    class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1 max-h-40 overflow-y-auto custom-scrollbar">
+                                    <button type="button" @click="item.performed_by_user_id = ''; openPosDropdown = null"
+                                        class="w-full px-2.5 py-1.5 text-left text-[11px] flex justify-between hover:bg-slate-50"
+                                        :class="!item.performed_by_user_id ? 'bg-[#E6F4EF]/60 font-semibold text-[#0D7A5F]' : 'text-slate-600'">
+                                        <span>Tanpa Petugas</span><span x-show="!item.performed_by_user_id">✓</span>
+                                    </button>
+                                    <template x-for="st in serviceExecutors" :key="'ex-' + item.product_id + '-' + st.id">
+                                        <button type="button" @click="item.performed_by_user_id = String(st.id); openPosDropdown = null"
+                                            class="w-full px-2.5 py-1.5 text-left text-[11px] flex justify-between hover:bg-slate-50"
+                                            :class="String(item.performed_by_user_id) === String(st.id) ? 'bg-[#E6F4EF]/60 font-semibold text-[#0D7A5F]' : 'text-slate-700'">
+                                            <span class="truncate" x-text="st.name + (st.job_title ? ' · ' + st.job_title : '')"></span>
+                                            <span x-show="String(item.performed_by_user_id) === String(st.id)">✓</span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button @click="updateQty(index, -1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] text-[#0D2620] flex items-center justify-center font-bold">-</button>
+                            <button @click="updateQty(index, -1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] flex items-center justify-center font-bold transition">-</button>
                             <span class="w-6 text-center text-xs font-bold tabular-nums text-[#0D2620]" x-text="item.quantity"></span>
-                            <button @click="updateQty(index, 1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] text-[#0D2620] flex items-center justify-center font-bold">+</button>
+                            <button @click="updateQty(index, 1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] flex items-center justify-center font-bold transition">+</button>
                         </div>
 
                         <div class="text-right w-20 shrink-0">
-                            <div class="text-xs font-bold text-[#0D7A5F]" x-text="formatRupiah(item.price * item.quantity)"></div>
+                            <div class="text-xs font-bold text-[#0D7A5F] tabular-nums" x-text="formatRupiah(item.price * item.quantity)"></div>
                             <button type="button" @click="removeFromCart(index)"
                                 class="inline-flex items-center px-2 py-0.5 mt-1 rounded border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[10px] font-medium transition">
                                 Hapus
@@ -374,9 +421,19 @@
                     <span class="font-bold text-rose-700" x-text="discountTotal > 0 ? ('-' + formatRupiah(discountTotal)) : 'Rp 0'"></span>
                 </div>
 
+                <div x-show="serviceChargeAmount > 0" class="flex justify-between text-xs text-[#475569]" x-cloak>
+                    <span>Biaya Layanan (<span x-text="effectiveServiceChargePct"></span>%)</span>
+                    <span class="font-bold text-[#0D2620]" x-text="formatRupiah(serviceChargeAmount)"></span>
+                </div>
+
                 <div class="flex justify-between text-xs text-[#475569]">
                     <span>Pajak (PPN <span x-text="taxPercentage"></span>%)</span>
                     <span class="font-bold text-[#0D2620]" x-text="formatRupiah(taxAmount)"></span>
+                </div>
+
+                <div x-show="roundingAmount !== 0" class="flex justify-between text-xs text-[#475569]" x-cloak>
+                    <span>Pembulatan</span>
+                    <span class="font-bold text-[#0D2620]" x-text="(roundingAmount > 0 ? '+' : '') + formatRupiah(roundingAmount)"></span>
                 </div>
 
                 <div x-show="hasPosFeature('pos_allow_notes')">
@@ -415,32 +472,73 @@
                 </button>
             </div>
 
-            <div class="p-6 space-y-5">
-                <div>
-                    <label class="block text-xs font-bold uppercase text-[#475569] mb-2">Metode Pembayaran</label>
-                    <div class="grid grid-cols-4 gap-2">
-                        <button type="button" @click="paymentMethod = 'cash'; amountPaid = grandTotal" :class="paymentMethod === 'cash' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-[rgba(15,23,42,0.12)]'" class="py-2.5 rounded border text-xs font-bold transition">Tunai</button>
-                        <button type="button" @click="paymentMethod = 'qris'; amountPaid = grandTotal" :class="paymentMethod === 'qris' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-[rgba(15,23,42,0.12)]'" class="py-2.5 rounded border text-xs font-bold transition">QRIS</button>
-                        <button type="button" @click="paymentMethod = 'transfer'; amountPaid = grandTotal" :class="paymentMethod === 'transfer' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-[rgba(15,23,42,0.12)]'" class="py-2.5 rounded border text-xs font-bold transition">Transfer</button>
-                        <button type="button" @click="paymentMethod = 'ewallet'; amountPaid = grandTotal" :class="paymentMethod === 'ewallet' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-[rgba(15,23,42,0.12)]'" class="py-2.5 rounded border text-xs font-bold transition">E-Wallet</button>
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                <div class="grid gap-2" :class="(hasOptInPosFeature('feature_split_payment') && hasOptInPosFeature('feature_customer_receivables')) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'"
+                    x-show="hasOptInPosFeature('feature_split_payment') || hasOptInPosFeature('feature_customer_receivables')" x-cloak>
+                    <label x-show="hasOptInPosFeature('feature_split_payment')"
+                        class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition"
+                        :class="useSplitPayment ? 'bg-[#E6F4EF] border-[#0D7A5F] text-[#0D2620]' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">
+                        <input type="checkbox" x-model="useSplitPayment" @change="if (useSplitPayment) { splitSecondAmount = Math.max(0, grandTotal - Number(amountPaid || 0)); }" class="accent-[#0D7A5F]">
+                        <span>Split Payment (2 Metode)</span>
+                    </label>
+                    <label x-show="hasOptInPosFeature('feature_customer_receivables')"
+                        class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition"
+                        :class="isCreditSale ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">
+                        <input type="checkbox" x-model="isCreditSale" class="accent-[#0D7A5F]">
+                        <span>DP / Kasbon Pelanggan</span>
+                    </label>
+                </div>
+
+                <div x-show="isCreditSale" x-cloak class="p-3 bg-amber-50/90 border border-amber-200 rounded-lg text-[11px] text-amber-950 space-y-2">
+                    <div class="font-semibold">Mode Piutang / DP: pastikan pelanggan sudah dipilih (<b x-text="selectedCustomerLabel"></b>). Sisa piutang otomatis dicatat.</div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="shrink-0 font-semibold">Jatuh Tempo (Opsional):</span>
+                        <input type="date" x-model="receivableDueDate" class="px-2.5 py-1 bg-white border border-amber-300 rounded-md text-xs font-semibold">
                     </div>
                 </div>
 
-                <div x-show="paymentMethod === 'cash'" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-[#475569] mb-1">Uang Diterima (Rp)</label>
-                        <input type="number" x-model.number="amountPaid" class="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-lg font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
-                    </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-[#475569] mb-2" x-text="useSplitPayment ? 'Metode Pembayaran #1' : 'Metode Pembayaran'"></label>
                     <div class="grid grid-cols-4 gap-2">
-                        <button type="button" @click="amountPaid = grandTotal" class="py-1.5 bg-[#FDF3EE] rounded text-xs font-bold text-[#0D7A5F]">Uang Pas</button>
-                        <button type="button" @click="amountPaid = 50000" class="py-1.5 bg-[#FDF3EE] rounded text-xs font-bold text-[#0D7A5F]">50.000</button>
-                        <button type="button" @click="amountPaid = 100000" class="py-1.5 bg-[#FDF3EE] rounded text-xs font-bold text-[#0D7A5F]">100.000</button>
-                        <button type="button" @click="amountPaid = 200000" class="py-1.5 bg-[#FDF3EE] rounded text-xs font-bold text-[#0D7A5F]">200.000</button>
+                        <button type="button" @click="paymentMethod = 'cash'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'cash' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">Tunai</button>
+                        <button type="button" @click="paymentMethod = 'qris'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'qris' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">QRIS</button>
+                        <button type="button" @click="paymentMethod = 'transfer'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'transfer' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">Transfer</button>
+                        <button type="button" @click="paymentMethod = 'ewallet'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'ewallet' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">E-Wallet</button>
                     </div>
-                    <div class="p-3 rounded bg-[#FFFFFF] flex items-center justify-between border border-[rgba(15,23,42,0.12)]">
-                        <span class="text-xs font-bold uppercase text-[#475569]">Kembalian</span>
-                        <span :class="changeAmount >= 0 ? 'text-[#0D7A5F]' : 'text-rose-700'" class="text-lg font-bold tabular-nums" x-text="changeAmount >= 0 ? formatRupiah(changeAmount) : 'Kurang ' + formatRupiah(Math.abs(changeAmount))"></span>
+                </div>
+
+                <div x-show="paymentMethod === 'cash' || useSplitPayment || isCreditSale" class="space-y-2.5">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-[#475569] mb-1" x-text="useSplitPayment ? 'Nominal Metode #1 (Rp)' : (isCreditSale ? 'Nominal DP / Uang Muka (Rp, boleh 0)' : 'Uang Diterima (Rp)')"></label>
+                        <input type="number" min="0" x-model.number="amountPaid" class="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-slate-200 rounded-md text-lg font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
                     </div>
+                    <div x-show="!useSplitPayment && !isCreditSale" class="grid grid-cols-4 gap-2">
+                        <button type="button" @click="amountPaid = grandTotal" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">Uang Pas</button>
+                        <button type="button" @click="amountPaid = 50000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">50.000</button>
+                        <button type="button" @click="amountPaid = 100000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">100.000</button>
+                        <button type="button" @click="amountPaid = 200000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">200.000</button>
+                    </div>
+                </div>
+
+                <div x-show="useSplitPayment" x-cloak class="p-3.5 bg-white rounded-lg border border-slate-200 space-y-2.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#3D544E]">Metode Pembayaran #2</div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" @click="splitSecondMethod = 'cash'" :class="splitSecondMethod === 'cash' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">Tunai</button>
+                        <button type="button" @click="splitSecondMethod = 'qris'" :class="splitSecondMethod === 'qris' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">QRIS</button>
+                        <button type="button" @click="splitSecondMethod = 'transfer'" :class="splitSecondMethod === 'transfer' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">Transfer</button>
+                        <button type="button" @click="splitSecondMethod = 'ewallet'" :class="splitSecondMethod === 'ewallet' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">E-Wallet</button>
+                    </div>
+                    <div class="grid gap-2" :class="splitSecondMethod !== 'cash' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'">
+                        <input type="number" min="0" x-model.number="splitSecondAmount" placeholder="Nominal Metode #2 (Rp)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold tabular-nums focus:bg-white focus:outline-none focus:border-[#0D7A5F]">
+                        <input x-show="splitSecondMethod !== 'cash'" type="text" x-model="splitSecondRef" placeholder="Ref Bukti #2 (Opsional)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-[#0D7A5F]">
+                    </div>
+                </div>
+
+                <div class="p-3 rounded bg-[#FFFFFF] flex items-center justify-between border border-[rgba(15,23,42,0.12)]">
+                    <span class="text-xs font-bold uppercase text-[#475569]" x-text="isCreditSale && effectivePaymentTotal < grandTotal ? 'Sisa Piutang (Kasbon)' : 'Kembalian'"></span>
+                    <span :class="(isCreditSale || effectivePaymentTotal >= grandTotal) ? 'text-[#0D7A5F]' : 'text-rose-700'"
+                        class="text-lg font-bold tabular-nums"
+                        x-text="isCreditSale && effectivePaymentTotal < grandTotal ? formatRupiah(grandTotal - effectivePaymentTotal) : (effectivePaymentTotal >= grandTotal ? formatRupiah(effectivePaymentTotal - grandTotal) : 'Kurang ' + formatRupiah(grandTotal - effectivePaymentTotal))"></span>
                 </div>
 
                 <div x-show="paymentMethod !== 'cash'" class="space-y-1">
@@ -453,7 +551,7 @@
                     <input type="text" x-model="orderNotes" placeholder="Contoh: Meja 03, kurang manis, take away" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-xs">
                 </div>
 
-                <button type="button" @click="submitCheckout()" :disabled="isProcessingCheckout || (paymentMethod === 'cash' && changeAmount < 0)" class="w-full py-3.5 bg-[#0D7A5F] hover:bg-[#095C47] text-[#F7FAF9] font-bold rounded transition disabled:opacity-40 text-sm inline-flex items-center justify-center gap-2">
+                <button type="button" @click="submitCheckout()" :disabled="isProcessingCheckout || (!isCreditSale && effectivePaymentTotal < grandTotal)" class="w-full py-3.5 bg-[#0D7A5F] hover:bg-[#095C47] text-[#F7FAF9] font-bold rounded transition disabled:opacity-40 text-sm inline-flex items-center justify-center gap-2">
                     <svg x-show="isProcessingCheckout" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"/></svg>
                     <span x-show="!isProcessingCheckout">Selesaikan Transaksi &amp; Cetak Struk</span>
                     <span x-show="isProcessingCheckout">Memproses Pembayaran...</span>
@@ -475,19 +573,22 @@
                     CONTOH STRUK PREVIEW (READ-ONLY) — Tidak tercatat di riwayat penjualan maupun memotong stok.
                 </div>
                 <div id="printable-receipt" class="bg-white p-4 border border-dashed border-[#0D7A5F]/40 font-mono text-xs text-[#0D2620] space-y-2">
-                    <div class="text-center pb-2 border-b border-dashed border-[#D1C9B8]">
+                    <div class="text-center pb-2 border-b border-dashed border-slate-300">
+                        <div x-show="lastReceipt.queue_number" class="mb-1 inline-block px-2.5 py-0.5 bg-[#0D2620] text-[#34D399] font-bold text-xs rounded">
+                            ANTREAN #<span x-text="String(lastReceipt.queue_number || '').padStart(3, '0')"></span>
+                        </div>
                         <div class="font-bold text-sm" x-text="lastReceipt.business_name"></div>
                         <div class="text-[10px] font-semibold" x-text="lastReceipt.outlet_name"></div>
                         <div x-show="lastReceipt.receipt_header" class="text-[10px] font-semibold text-[#0D7A5F] mt-0.5" x-text="lastReceipt.receipt_header"></div>
                         <div class="text-[10px]" x-text="lastReceipt.outlet_address"></div>
                         <div x-show="lastReceipt.outlet_phone" class="text-[10px]" x-text="'Telp: ' + lastReceipt.outlet_phone"></div>
                     </div>
-                    <div class="text-[10px] space-y-0.5 pb-2 border-b border-dashed border-[#D1C9B8]">
+                    <div class="text-[10px] space-y-0.5 pb-2 border-b border-dashed border-slate-300">
                         <div class="flex justify-between"><span>No: <b x-text="lastReceipt.invoice_number"></b></span><span x-text="lastReceipt.date"></span></div>
                         <div class="flex justify-between"><span>Kasir: <span x-text="lastReceipt.cashier_name"></span></span><span>Cust: <span x-text="lastReceipt.customer_name + (lastReceipt.customer_phone ? ' (' + lastReceipt.customer_phone + ')' : '')"></span></span></div>
                         <div x-show="lastReceipt.notes" class="text-[10px] text-[#3D544E]" x-text="'Catatan: ' + lastReceipt.notes"></div>
                     </div>
-                    <div class="space-y-1 pb-2 border-b border-dashed border-[#D1C9B8] text-[11px]">
+                    <div class="space-y-1 pb-2 border-b border-dashed border-slate-300 text-[11px]">
                         <template x-for="it in lastReceipt.items" :key="it.name">
                             <div>
                                 <div class="font-bold" x-text="it.name"></div>
@@ -498,13 +599,16 @@
                             </div>
                         </template>
                     </div>
-                    <div class="space-y-0.5 text-[11px] pb-2 border-b border-dashed border-[#D1C9B8]">
+                    <div class="space-y-0.5 text-[11px] pb-2 border-b border-dashed border-slate-300">
                         <div class="flex justify-between"><span>Subtotal</span><span x-text="formatRupiah(lastReceipt.subtotal)"></span></div>
                         <div x-show="lastReceipt.discount_total > 0" class="flex justify-between"><span>Diskon</span><span x-text="'-' + formatRupiah(lastReceipt.discount_total)"></span></div>
+                        <div x-show="Number(lastReceipt.service_charge_amount || 0) > 0" class="flex justify-between"><span>Service Charge</span><span x-text="formatRupiah(lastReceipt.service_charge_amount)"></span></div>
                         <div class="flex justify-between"><span>PPN (<span x-text="lastReceipt.tax_percentage ?? taxPercentage"></span>%)</span><span x-text="formatRupiah(lastReceipt.tax_amount)"></span></div>
-                        <div class="flex justify-between font-bold text-xs pt-1 border-t border-[#E5E0D5]"><span>TOTAL</span><span x-text="formatRupiah(lastReceipt.total_amount)"></span></div>
+                        <div x-show="Number(lastReceipt.rounding_amount || 0) !== 0" class="flex justify-between"><span>Pembulatan</span><span x-text="formatRupiah(lastReceipt.rounding_amount)"></span></div>
+                        <div class="flex justify-between font-bold text-xs pt-1 border-t border-slate-200"><span>TOTAL</span><span x-text="formatRupiah(lastReceipt.total_amount)"></span></div>
                         <div class="flex justify-between text-[10px]"><span x-text="'BAYAR (' + lastReceipt.payment_method + ')'"></span><span x-text="formatRupiah(lastReceipt.amount_paid)"></span></div>
                         <div x-show="lastReceipt.reference_number" class="flex justify-between text-[10px]"><span>NO. REFERENSI</span><span x-text="lastReceipt.reference_number"></span></div>
+                        <div x-show="Number(lastReceipt.due_amount || 0) > 0" class="flex justify-between text-[10px] font-bold text-rose-700"><span>SISA KASBON</span><span x-text="formatRupiah(lastReceipt.due_amount)"></span></div>
                         <div class="flex justify-between text-[10px] font-bold"><span>KEMBALIAN</span><span x-text="formatRupiah(lastReceipt.change_amount)"></span></div>
                     </div>
                     <div class="text-center pt-2 text-[10px] text-[#647C76]">
@@ -513,30 +617,79 @@
                 </div>
             </div>
 
-            <div class="p-4 bg-[#FFFFFF] border-t border-[rgba(15,23,42,0.12)] flex gap-2">
-                <button type="button" @click="printReceipt()" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-[#F7FAF9] font-bold rounded text-xs">Cetak Struk</button>
-                <button type="button" @click="showReceiptModal = false" class="py-2.5 px-4 bg-[#F7FAF9] border border-[rgba(15,23,42,0.12)] text-[#0D2620] font-bold rounded text-xs">Selesai</button>
+            <div class="p-4 bg-[#FFFFFF] border-t border-slate-200 flex flex-wrap gap-2">
+                <button type="button" @click="printReceipt()" class="flex-1 py-2.5 px-3 bg-[#0D7A5F] hover:bg-[#095C47] text-[#F7FAF9] font-bold rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Cetak Struk</span>
+                </button>
+                <button x-show="hasOptInPosFeature('pos_kitchen_ticket')" type="button" @click="printKitchenTicket()" class="py-2.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-[#0D2620] font-bold rounded-md text-xs inline-flex items-center gap-1.5 transition">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-600"></i>
+                    <span>Nota Dapur</span>
+                </button>
+                <button x-show="hasOptInPosFeature('pos_whatsapp_receipt')" type="button" @click="sendWhatsappReceipt()" class="py-2.5 px-3 bg-[#E6F4EF] border border-[#0D7A5F]/25 hover:bg-[#D5ECE4] text-[#0D7A5F] font-bold rounded-md text-xs inline-flex items-center gap-1.5 transition">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span>Kirim WA</span>
+                </button>
+                <button type="button" @click="showReceiptModal = false" class="py-2.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-md text-xs transition">Selesai</button>
             </div>
         </div>
     </div>
 
     <!-- 3. Open Shift Modal -->
     <div x-show="showOpenShiftModal" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
-        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-sm w-full p-6 border" @click.outside="showOpenShiftModal = false">
-            <h3 class="text-base font-bold text-[#0D2620]">Buka Shift Kasir</h3>
-            <p class="text-xs text-[#475569] mt-1 mb-4">Wajib diisi sebelum transaksi agar uang modal laci dan penjualan tercatat lengkap.</p>
-            <form @submit.prevent="submitOpenShift()" class="space-y-3">
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-sm w-full border overflow-hidden" @click.outside="showOpenShiftModal = false">
+            <div class="bg-[#0F1F1B] text-white px-5 py-4 flex items-center justify-between">
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-[#475569] mb-1">Kas Modal Awal Laci (Rp) *</label>
-                    <input type="number" x-model.number="initialCashInput" required min="0" class="w-full px-3 py-2.5 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-base font-bold tabular-nums">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Operasional Kasir</div>
+                    <h3 class="text-sm font-bold">Buka Shift Kasir</h3>
+                </div>
+                <button type="button" @click="showOpenShiftModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+            </div>
+            <form @submit.prevent="submitOpenShift()" class="p-5 space-y-3 text-xs">
+                <p class="text-[11px] text-[#475569]">Wajib diisi sebelum transaksi agar uang modal laci dan penjualan tercatat lengkap.</p>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Kas Modal Awal Laci (Rp) *</label>
+                    <input type="number" x-model.number="initialCashInput" required min="0" class="w-full px-3 py-2.5 bg-[#FFFFFF] border border-slate-200 rounded-md text-base font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-[#475569] mb-1">Catatan Shift (Opsional)</label>
-                    <input type="text" x-model="shiftOpenNotes" placeholder="Contoh: Shift Pagi - Kasir Utama" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-xs">
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Catatan Shift (Opsional)</label>
+                    <input type="text" x-model="shiftOpenNotes" placeholder="Contoh: Shift Pagi - Kasir Utama" class="w-full px-3 py-2 bg-[#FFFFFF] border border-slate-200 rounded-md text-xs focus:outline-none focus:border-[#0D7A5F]">
                 </div>
-                <div class="flex gap-2 pt-1">
-                    <button type="button" @click="showOpenShiftModal = false" class="flex-1 py-2 bg-[#FDF3EE] text-[#475569] rounded text-xs font-bold">Batal</button>
-                    <button type="submit" class="flex-1 py-2 bg-[#0D7A5F] text-[#F7FAF9] rounded text-xs font-bold">Mulai Shift</button>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" @click="showOpenShiftModal = false" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-semibold transition">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">Mulai Shift</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kas Masuk / Kas Keluar Laci Shift Modal (Starter+) -->
+    <div x-show="showPosCashModal" @click.self="showPosCashModal = false" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-sm w-full border overflow-hidden">
+            <div class="bg-[#0F1F1B] text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Arus Kas Laci Shift</div>
+                    <h3 class="text-sm font-bold">Catat Kas Masuk / Keluar Laci</h3>
+                </div>
+                <button type="button" @click="showPosCashModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+            </div>
+            <form @submit.prevent="submitPosCashMovement()" class="p-5 space-y-3 text-xs">
+                <p class="text-[11px] text-[#475569]">Memperbarui saldo ekspektasi kas fisik laci saat tutup shift nanti.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" @click="posCashForm.type = 'cash_out'" class="py-2 rounded-md border font-bold transition" :class="posCashForm.type === 'cash_out' ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">- Kas Keluar</button>
+                    <button type="button" @click="posCashForm.type = 'cash_in'" class="py-2 rounded-md border font-bold transition" :class="posCashForm.type === 'cash_in' ? 'bg-[#0D7A5F] border-[#0D7A5F] text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">+ Kas Masuk</button>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Nominal (Rp) *</label>
+                    <input type="number" min="1" x-model.number="posCashForm.amount" required placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Alasan / Keperluan *</label>
+                    <input type="text" x-model="posCashForm.description" required placeholder="Contoh: Beli es batu / Tambah receh" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" @click="showPosCashModal = false" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md font-semibold transition">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md font-bold transition">Simpan Kas</button>
                 </div>
             </form>
         </div>
@@ -545,33 +698,42 @@
     <!-- 4. Close Shift Modal -->
     <div x-show="showCloseShiftModal" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
         <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-md w-full overflow-hidden border" @click.outside="showCloseShiftModal = false">
-            <div class="bg-[#0D2620] text-[#34D399] p-4 font-bold text-sm">Tutup Shift &amp; Rekonsiliasi Kas</div>
-            <div class="p-6 space-y-4">
-                <div class="bg-[#FFFFFF] rounded p-3 border border-[rgba(15,23,42,0.12)] space-y-1.5 text-xs">
-                    <div class="flex justify-between"><span>Waktu Buka Shift:</span><b x-text="activeShift && activeShift.opened_at ? formatDate(activeShift.opened_at) : '-'"></b></div>
-                    <div class="flex justify-between"><span>Modal Awal Kas:</span><b x-text="formatRupiah(activeShift ? activeShift.initial_cash : 0)"></b></div>
-                    <div class="flex justify-between"><span>Penjualan Tunai:</span><b x-text="formatRupiah(activeShift ? activeShift.cash_sales_total : 0)"></b></div>
-                    <div class="flex justify-between"><span>Penjualan Non-Tunai:</span><b x-text="formatRupiah(activeShift ? activeShift.non_cash_sales_total : 0)"></b></div>
-                    <div class="flex justify-between pt-1.5 border-t border-[rgba(15,23,42,0.12)] font-bold text-[#0D7A5F]">
-                        <span>Kas Seharusnya (Expected):</span>
-                        <span x-text="formatRupiah((activeShift ? Number(activeShift.initial_cash) : 0) + (activeShift ? Number(activeShift.cash_sales_total) : 0))"></span>
+            <div class="bg-[#0F1F1B] text-[#34D399] px-5 py-4 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Audit Akhir Shift</div>
+                    <h3 class="text-sm font-bold text-white">Tutup Shift &amp; Rekonsiliasi Kas</h3>
+                </div>
+                <button type="button" @click="showCloseShiftModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="bg-[#FFFFFF] rounded-lg p-3.5 border border-slate-200 space-y-1.5 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-600">Waktu Buka Shift</span><b class="text-slate-900" x-text="activeShift && activeShift.opened_at ? formatDate(activeShift.opened_at) : '-'"></b></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Modal Awal Kas</span><b class="font-tabular text-slate-900" x-text="formatRupiah(activeShift ? activeShift.initial_cash : 0)"></b></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Penjualan Tunai</span><b class="font-tabular text-slate-900" x-text="formatRupiah(activeShift ? activeShift.cash_sales_total : 0)"></b></div>
+                    <div x-show="Number(activeShift && activeShift.cash_in_total || 0) > 0" class="flex justify-between text-emerald-700"><span>Kas Masuk Laci (+)</span><b class="font-tabular" x-text="'+' + formatRupiah(activeShift ? activeShift.cash_in_total : 0)"></b></div>
+                    <div x-show="Number(activeShift && activeShift.cash_out_total || 0) > 0" class="flex justify-between text-rose-700"><span>Kas Keluar Laci (-)</span><b class="font-tabular" x-text="'-' + formatRupiah(activeShift ? activeShift.cash_out_total : 0)"></b></div>
+                    <div class="flex justify-between"><span class="text-slate-600">Penjualan Non-Tunai</span><b class="font-tabular text-slate-900" x-text="formatRupiah(activeShift ? activeShift.non_cash_sales_total : 0)"></b></div>
+                    <div class="flex justify-between pt-2 border-t border-slate-200 font-bold text-[#0D7A5F]">
+                        <span>Kas Seharusnya (Expected)</span>
+                        <span class="font-tabular" x-text="formatRupiah((activeShift ? Number(activeShift.initial_cash) : 0) + (activeShift ? Number(activeShift.cash_sales_total) : 0) + (activeShift ? Number(activeShift.cash_in_total || 0) : 0) - (activeShift ? Number(activeShift.cash_out_total || 0) : 0))"></span>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-[#475569] mb-1">Kas Aktual Fisik di Laci *</label>
-                    <input type="number" x-model.number="actualCashInput" required min="0" class="w-full px-3 py-2.5 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-base font-bold tabular-nums">
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Kas Aktual Fisik di Laci *</label>
+                    <input type="number" x-model.number="actualCashInput" required min="0" class="w-full px-3 py-2.5 bg-[#FFFFFF] border border-slate-200 rounded-md text-base font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-[#475569] mb-1">Catatan Tutup Shift (Opsional)</label>
-                    <input type="text" x-model="shiftCloseNotes" placeholder="Alasan selisih / serah terima shift" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-xs">
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Catatan Tutup Shift (Opsional)</label>
+                    <input type="text" x-model="shiftCloseNotes" placeholder="Alasan selisih / serah terima shift" class="w-full px-3 py-2 bg-[#FFFFFF] border border-slate-200 rounded-md text-xs focus:outline-none focus:border-[#0D7A5F]">
                 </div>
-                <div class="p-3 rounded bg-[#FDF3EE] border border-[rgba(15,23,42,0.12)] flex items-center justify-between text-xs font-bold">
-                    <span>Selisih Kas (Variance):</span>
+                <div class="p-3 rounded-lg border flex items-center justify-between text-xs font-bold"
+                    :class="shiftVariance === 0 ? 'bg-[#E6F4EF]/70 border-[#0D7A5F]/25 text-[#0D7A5F]' : 'bg-amber-50 border-amber-200 text-amber-800'">
+                    <span>Selisih Kas (Variance)</span>
                     <span class="tabular-nums" x-text="shiftVariance === 0 ? 'PAS (Cocok)' : formatRupiah(shiftVariance)"></span>
                 </div>
                 <div class="flex gap-2">
-                    <button type="button" @click="showCloseShiftModal = false" class="flex-1 py-2.5 bg-[#FDF3EE] text-[#475569] rounded text-xs font-bold">Batal</button>
-                    <button type="button" @click="submitCloseShift()" class="flex-1 py-2.5 bg-[#0D2620] text-[#34D399] rounded text-xs font-bold">Konfirmasi Tutup Shift</button>
+                    <button type="button" @click="showCloseShiftModal = false" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-semibold transition">Batal</button>
+                    <button type="button" @click="submitCloseShift()" class="flex-1 py-2.5 bg-[#0D2620] hover:bg-[#143B32] text-[#34D399] rounded-md text-xs font-bold transition">Konfirmasi Tutup Shift</button>
                 </div>
             </div>
         </div>
@@ -579,16 +741,21 @@
 
     <!-- 5. Discount Modal -->
     <div x-show="showDiscountModal" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
-        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-xs w-full p-5 border" @click.outside="showDiscountModal = false">
-            <h3 class="text-sm font-bold text-[#0D2620] mb-3">Atur Diskon</h3>
-            <div class="flex gap-2 mb-3">
-                <button type="button" @click="tempDiscountType = 'percent'" :class="tempDiscountType === 'percent' ? 'bg-[#0D2620] text-[#34D399]' : 'bg-[#FFFFFF] text-[#475569]'" class="flex-1 py-1.5 rounded text-xs font-bold">Persen (%)</button>
-                <button type="button" @click="tempDiscountType = 'fixed'" :class="tempDiscountType === 'fixed' ? 'bg-[#0D2620] text-[#34D399]' : 'bg-[#FFFFFF] text-[#475569]'" class="flex-1 py-1.5 rounded text-xs font-bold">Nominal (Rp)</button>
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-xs w-full border overflow-hidden" @click.outside="showDiscountModal = false">
+            <div class="bg-[#0F1F1B] text-white px-4 py-3 flex items-center justify-between">
+                <h3 class="text-xs font-bold">Atur Diskon Nota</h3>
+                <button type="button" @click="showDiscountModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
             </div>
-            <input type="number" x-model.number="tempDiscountAmount" min="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded text-sm font-bold mb-4">
-            <div class="flex gap-2">
-                <button type="button" @click="tempDiscountAmount = 0; applyDiscount()" class="flex-1 py-2 bg-[#FDF3EE] text-[#475569] rounded text-xs font-bold">Hapus</button>
-                <button type="button" @click="applyDiscount()" class="flex-1 py-2 bg-[#0D7A5F] text-[#F7FAF9] rounded text-xs font-bold">Terapkan</button>
+            <div class="p-5">
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <button type="button" @click="tempDiscountType = 'percent'" :class="tempDiscountType === 'percent' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#475569] border-slate-200'" class="py-1.5 rounded-md border text-xs font-bold transition">Persen (%)</button>
+                    <button type="button" @click="tempDiscountType = 'fixed'" :class="tempDiscountType === 'fixed' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#475569] border-slate-200'" class="py-1.5 rounded-md border text-xs font-bold transition">Nominal (Rp)</button>
+                </div>
+                <input type="number" x-model.number="tempDiscountAmount" min="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-slate-200 rounded-md text-sm font-bold mb-4 focus:outline-none focus:border-[#0D7A5F]">
+                <div class="flex gap-2">
+                    <button type="button" @click="tempDiscountAmount = 0; applyDiscount()" class="flex-1 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md text-xs font-semibold transition">Hapus</button>
+                    <button type="button" @click="applyDiscount()" class="flex-1 py-2 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">Terapkan</button>
+                </div>
             </div>
         </div>
     </div>
@@ -740,8 +907,8 @@
                 <input type="email" x-model="newCustomer.email" placeholder="Email (Opsional)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded">
                 <input type="text" x-model="newCustomer.notes" placeholder="Catatan Pelanggan (Opsional)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded">
                 <div class="flex gap-2 pt-2">
-                    <button type="button" @click="showCreateCustomerModal = false" class="flex-1 py-2 bg-[#FDF3EE] text-[#475569] rounded font-bold">Batal</button>
-                    <button type="submit" class="flex-1 py-2 bg-[#0D7A5F] text-white rounded font-bold">Simpan Pelanggan</button>
+                    <button type="button" @click="showCreateCustomerModal = false" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md font-semibold transition">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md font-bold transition">Simpan Pelanggan</button>
                 </div>
             </form>
         </div>
@@ -838,6 +1005,7 @@ function posApp() {
         searchQuery: '',
         barcodeInput: '',
         selectedCategory: '',
+        posTypeFilter: 'all',
         posStockFilter: 'all',
         posStockOptions: [
             { value: 'all', label: 'Semua Kondisi Stok' },
@@ -878,6 +1046,15 @@ function posApp() {
         paymentMethod: 'cash',
         amountPaid: 0,
         referenceNumber: '',
+        useSplitPayment: false,
+        splitSecondMethod: 'qris',
+        splitSecondAmount: 0,
+        splitSecondRef: '',
+        isCreditSale: false,
+        receivableDueDate: '',
+        serviceExecutors: [],
+        showPosCashModal: false,
+        posCashForm: { type: 'cash_out', amount: 0, description: '' },
         orderNotes: '',
         isProcessingCheckout: false,
         showReceiptModal: false,
@@ -921,12 +1098,35 @@ function posApp() {
             if (!this.discountAmount || this.discountAmount <= 0) return 0;
             return this.discountType === 'percent' ? (this.subtotal * this.discountAmount) / 100 : Math.min(this.discountAmount, this.subtotal);
         },
-        get taxAmount() { return Math.round((Math.max(0, this.subtotal - this.discountTotal) * this.taxPercentage) / 100); },
-        get grandTotal() { return Math.max(0, this.subtotal - this.discountTotal + this.taxAmount); },
-        get changeAmount() { return Number(this.amountPaid) - Number(this.grandTotal); },
+        get taxableSubtotal() { return Math.max(0, this.subtotal - this.discountTotal); },
+        get effectiveServiceChargePct() {
+            return this.hasOptInPosFeature('feature_service_charge')
+                ? Number((this.currentOutlet && this.currentOutlet.service_charge_percentage) || 0)
+                : 0;
+        },
+        get serviceChargeAmount() {
+            return Math.round((this.taxableSubtotal * this.effectiveServiceChargePct) / 100);
+        },
+        get taxAmount() { return Math.round((this.taxableSubtotal * this.taxPercentage) / 100); },
+        get rawGrandTotal() { return Math.round(this.taxableSubtotal + this.serviceChargeAmount + this.taxAmount); },
+        get roundingAmount() {
+            if (!this.hasOptInPosFeature('feature_service_charge')) return 0;
+            const mode = (this.currentOutlet && this.currentOutlet.rounding_mode) || 'none';
+            const raw = this.rawGrandTotal;
+            if (mode === 'nearest_100') return (Math.round(raw / 100) * 100) - raw;
+            if (mode === 'nearest_500') return (Math.round(raw / 500) * 500) - raw;
+            return 0;
+        },
+        get grandTotal() { return Math.max(0, this.rawGrandTotal + this.roundingAmount); },
+        get effectivePaymentTotal() {
+            return Number(this.amountPaid || 0) + (this.useSplitPayment ? Number(this.splitSecondAmount || 0) : 0);
+        },
+        get changeAmount() { return Number(this.effectivePaymentTotal) - Number(this.grandTotal); },
         get shiftVariance() {
             if (!this.activeShift) return 0;
-            return Number(this.actualCashInput) - (Number(this.activeShift.initial_cash) + Number(this.activeShift.cash_sales_total));
+            const cashIn = Number(this.activeShift.cash_in_total || 0);
+            const cashOut = Number(this.activeShift.cash_out_total || 0);
+            return Number(this.actualCashInput) - (Number(this.activeShift.initial_cash) + Number(this.activeShift.cash_sales_total) + cashIn - cashOut);
         },
         togglePosDropdown(name) {
             this.openPosDropdown = this.openPosDropdown === name ? null : name;
@@ -938,6 +1138,18 @@ function posApp() {
                 return Boolean(outletOverrides[key]);
             }
             return bizSettings[key] === undefined ? true : Boolean(bizSettings[key]);
+        },
+        hasOptInPosFeature(key) {
+            const bizSettings = (this.business && this.business.feature_settings) ? this.business.feature_settings : {};
+            const outletOverrides = (this.currentOutlet && this.currentOutlet.feature_overrides) ? this.currentOutlet.feature_overrides : {};
+            if (outletOverrides[key] !== undefined && outletOverrides[key] !== null) {
+                return Boolean(outletOverrides[key]);
+            }
+            return Boolean(bizSettings[key]);
+        },
+        get businessFocusMode() {
+            const mode = this.business && this.business.pos_focus_mode;
+            return ['product', 'service', 'both'].includes(mode) ? mode : 'both';
         },
         getPageNumbers(current, total) {
             const t = Math.max(1, Number(total || 1));
@@ -1127,6 +1339,7 @@ function posApp() {
                         (this.business.outlets ? this.business.outlets[0] : {});
                 }
                 this.applyOutletConfig();
+                this.loadServiceExecutors();
                 return true;
             }
             return false;
@@ -1152,7 +1365,7 @@ function posApp() {
         },
         async loadProducts() {
             try {
-                const res = await this.authFetch(`/api/products?outlet_id=${this.currentOutlet.id || 1}`);
+                const res = await this.authFetch(`/api/products?for_pos=1&outlet_id=${this.currentOutlet.id || 1}`);
                 const data = await this.parseJsonSafe(res);
                 if (res.ok && data.status === 'success') { this.products = data.data; this.filterProducts(); }
             } catch (_) {}
@@ -1253,9 +1466,21 @@ function posApp() {
                     const nextCart = [];
                     for (const entry of payload) {
                         const prod = this.products.find((p) => Number(p.id) === Number(entry.product_id));
-                        if (!prod || Number(prod.current_stock || 0) <= 0) continue;
-                        const qty = Math.min(Math.max(1, Number(entry.quantity || 1)), Number(prod.current_stock));
-                        nextCart.push({ product_id: prod.id, name: prod.name, price: Number(prod.sell_price), max_stock: Number(prod.current_stock), quantity: qty });
+                        if (!prod) continue;
+                        const isService = prod.item_type === 'service';
+                        if (!isService && Number(prod.current_stock || 0) <= 0) continue;
+                        const maxStock = isService ? 999999 : Number(prod.current_stock);
+                        const qty = isService
+                            ? Math.max(1, Number(entry.quantity || 1))
+                            : Math.min(Math.max(1, Number(entry.quantity || 1)), maxStock);
+                        nextCart.push({
+                            product_id: prod.id,
+                            name: prod.name,
+                            item_type: prod.item_type || 'product',
+                            price: Number(prod.sell_price),
+                            max_stock: maxStock,
+                            quantity: qty,
+                        });
                     }
                     if (nextCart.length === 0) {
                         Swal.fire({ icon: 'warning', title: 'Stok Item Habis', text: 'Produk dalam pesanan tertahan saat ini kehabisan stok.', confirmButtonColor: '#0D7A5F' });
@@ -1279,17 +1504,22 @@ function posApp() {
 
         filterProducts() {
             let list = this.products;
+            if (this.businessFocusMode === 'both' && this.posTypeFilter !== 'all') {
+                list = list.filter((p) => (p.item_type || 'product') === this.posTypeFilter);
+            }
             if (this.selectedCategory === 'none') {
                 list = list.filter((p) => !p.category_id);
             } else if (this.selectedCategory) {
                 list = list.filter((p) => String(p.category_id || '') === String(this.selectedCategory));
             }
-            if (this.posStockFilter === 'in_stock') {
-                list = list.filter((p) => Number(p.current_stock || 0) > 0);
-            } else if (this.posStockFilter === 'low') {
-                list = list.filter((p) => Number(p.current_stock || 0) > 0 && Number(p.current_stock || 0) <= 5);
-            } else if (this.posStockFilter === 'empty') {
-                list = list.filter((p) => Number(p.current_stock || 0) <= 0);
+            if (this.businessFocusMode !== 'service') {
+                if (this.posStockFilter === 'in_stock') {
+                    list = list.filter((p) => p.item_type === 'service' || Number(p.current_stock || 0) > 0);
+                } else if (this.posStockFilter === 'low') {
+                    list = list.filter((p) => p.item_type !== 'service' && Number(p.current_stock || 0) > 0 && Number(p.current_stock || 0) <= 5);
+                } else if (this.posStockFilter === 'empty') {
+                    list = list.filter((p) => p.item_type !== 'service' && Number(p.current_stock || 0) <= 0);
+                }
             }
             if (this.searchQuery) {
                 const q = this.searchQuery.toLowerCase();
@@ -1316,14 +1546,46 @@ function posApp() {
             }
         },
 
+        resolveCartItemPricing(product, qty) {
+            const base = Number(product.sell_price || 0);
+            if (!this.hasOptInPosFeature('feature_wholesale_pricing') || !Array.isArray(product.wholesale_tiers) || product.wholesale_tiers.length === 0) {
+                return { price: base, wholesale_applied: false };
+            }
+            const matched = [...product.wholesale_tiers]
+                .filter((t) => Number(t.min_qty) <= Number(qty))
+                .sort((a, b) => Number(b.min_qty) - Number(a.min_qty))[0];
+            return matched ? { price: Number(matched.unit_price), wholesale_applied: true } : { price: base, wholesale_applied: false };
+        },
         addToCart(product) {
-            if (product.current_stock <= 0) { Swal.fire({ icon: 'warning', title: 'Stok Habis', timer: 1200, showConfirmButton: false }); return; }
+            const isService = product.item_type === 'service';
+            if (!isService && Number(product.current_stock || 0) <= 0) {
+                Swal.fire({ icon: 'warning', title: product.uses_active_recipe ? 'Porsi Bahan Habis' : 'Stok Habis', timer: 1200, showConfirmButton: false });
+                return;
+            }
             const existing = this.cart.find(it => it.product_id === product.id);
             if (existing) {
-                if (existing.quantity >= product.current_stock) { Swal.fire({ icon: 'warning', title: 'Batas Stok', timer: 1200, showConfirmButton: false }); return; }
+                if (!isService && existing.quantity >= Number(product.current_stock || 0)) {
+                    Swal.fire({ icon: 'warning', title: 'Batas Stok', timer: 1200, showConfirmButton: false });
+                    return;
+                }
                 existing.quantity++;
+                const pInfo = this.resolveCartItemPricing(product, existing.quantity);
+                existing.price = pInfo.price;
+                existing.wholesale_applied = pInfo.wholesale_applied;
             } else {
-                this.cart.push({ product_id: product.id, name: product.name, price: Number(product.sell_price), max_stock: product.current_stock, quantity: 1 });
+                const pInfo = this.resolveCartItemPricing(product, 1);
+                this.cart.push({
+                    product_id: product.id,
+                    name: product.name,
+                    item_type: product.item_type || 'product',
+                    base_price: Number(product.sell_price),
+                    wholesale_tiers: product.wholesale_tiers || [],
+                    price: pInfo.price,
+                    wholesale_applied: pInfo.wholesale_applied,
+                    performed_by_user_id: '',
+                    max_stock: isService ? 999999 : Number(product.current_stock),
+                    quantity: 1,
+                });
             }
             this.$nextTick(() => lucide.createIcons());
         },
@@ -1331,8 +1593,15 @@ function posApp() {
         updateQty(index, change) {
             const item = this.cart[index];
             const nextQty = item.quantity + change;
-            if (nextQty <= 0) this.removeFromCart(index);
-            else if (nextQty <= item.max_stock) item.quantity = nextQty;
+            if (nextQty <= 0) {
+                this.removeFromCart(index);
+            } else if (item.item_type === 'service' || nextQty <= item.max_stock) {
+                item.quantity = nextQty;
+                const prod = this.products.find((p) => Number(p.id) === Number(item.product_id)) || { sell_price: item.base_price ?? item.price, wholesale_tiers: item.wholesale_tiers || [] };
+                const pInfo = this.resolveCartItemPricing(prod, nextQty);
+                item.price = pInfo.price;
+                item.wholesale_applied = pInfo.wholesale_applied;
+            }
         },
         removeFromCart(index) { this.cart.splice(index, 1); },
         clearCart() { this.cart = []; this.discountAmount = 0; this.discountType = null; this.orderNotes = ''; this.referenceNumber = ''; },
@@ -1412,6 +1681,12 @@ function posApp() {
             }
             this.paymentMethod = 'cash';
             this.amountPaid = this.grandTotal;
+            this.useSplitPayment = false;
+            this.splitSecondMethod = 'qris';
+            this.splitSecondAmount = 0;
+            this.splitSecondRef = '';
+            this.isCreditSale = false;
+            this.receivableDueDate = '';
             this.showPaymentModal = true;
         },
 
@@ -1420,26 +1695,47 @@ function posApp() {
                 Swal.fire({ icon: 'info', title: 'Mode Tinjau Pemilik', text: 'Akun Owner hanya meninjau tampilan kasir. Masuk dengan akun Kasir untuk mencatat transaksi nyata.', confirmButtonColor: '#0D7A5F' });
                 return;
             }
+            if (this.isCreditSale && !this.selectedCustomerId) {
+                Swal.fire({ icon: 'warning', title: 'Pilih Pelanggan', text: 'Transaksi DP / Kasbon wajib memilih nama pelanggan terlebih dahulu.', confirmButtonColor: '#0D7A5F' });
+                return;
+            }
             if (this.isProcessingCheckout) return;
             this.isProcessingCheckout = true;
             try {
                 const allowDisc = this.hasPosFeature('pos_allow_discount');
                 const allowCust = this.hasPosFeature('pos_allow_customer');
                 const allowNotes = this.hasPosFeature('pos_allow_notes');
+                const payload = {
+                    outlet_id: this.currentOutlet.id || 1,
+                    customer_id: allowCust ? (this.selectedCustomerId || null) : null,
+                    items: this.cart.map(it => ({
+                        product_id: it.product_id,
+                        quantity: it.quantity,
+                        performed_by_user_id: it.performed_by_user_id ? Number(it.performed_by_user_id) : null,
+                    })),
+                    discount_type: allowDisc ? this.discountType : null,
+                    discount_amount: allowDisc ? this.discountAmount : 0,
+                    tax_percentage: this.taxPercentage,
+                    is_credit_sale: Boolean(this.isCreditSale),
+                    receivable_due_date: (this.isCreditSale && this.receivableDueDate) ? this.receivableDueDate : null,
+                    notes: allowNotes ? (this.orderNotes || null) : null,
+                };
+                if (this.useSplitPayment) {
+                    payload.payments = [
+                        { payment_method: this.paymentMethod, amount_paid: Number(this.amountPaid || 0), reference_number: this.referenceNumber || null },
+                        { payment_method: this.splitSecondMethod, amount_paid: Number(this.splitSecondAmount || 0), reference_number: this.splitSecondRef || null },
+                    ].filter((p) => p.amount_paid > 0);
+                    if (payload.payments.length === 0) {
+                        payload.payments = [{ payment_method: this.paymentMethod, amount_paid: 0 }];
+                    }
+                } else {
+                    payload.payment_method = this.paymentMethod;
+                    payload.amount_paid = this.amountPaid;
+                    payload.reference_number = this.referenceNumber;
+                }
                 const res = await this.authFetch('/api/pos/checkout', {
                     method: 'POST',
-                    body: JSON.stringify({
-                        outlet_id: this.currentOutlet.id || 1,
-                        customer_id: allowCust ? (this.selectedCustomerId || null) : null,
-                        items: this.cart.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
-                        discount_type: allowDisc ? this.discountType : null,
-                        discount_amount: allowDisc ? this.discountAmount : 0,
-                        tax_percentage: this.taxPercentage,
-                        payment_method: this.paymentMethod,
-                        amount_paid: this.amountPaid,
-                        reference_number: this.referenceNumber,
-                        notes: allowNotes ? (this.orderNotes || null) : null,
-                    }),
+                    body: JSON.stringify(payload),
                 });
                 const result = await this.parseJsonSafe(res);
                 if (res.ok) {
@@ -1449,6 +1745,7 @@ function posApp() {
                     this.clearCart();
                     await this.loadProducts();
                     await this.loadShift();
+                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
                 } else {
                     if (result.code === 'SHIFT_NOT_OPEN') {
                         this.showPaymentModal = false;
@@ -1462,6 +1759,91 @@ function posApp() {
         },
 
         printReceipt() { window.print(); },
+        async loadServiceExecutors() {
+            if (!this.hasOptInPosFeature('feature_staff_commission')) {
+                this.serviceExecutors = [];
+                return;
+            }
+            try {
+                const res = await this.authFetch(`/api/staff/executors?outlet_id=${this.currentOutlet.id || 1}`);
+                const data = await this.parseJsonSafe(res);
+                if (res.ok && data.status === 'success') {
+                    this.serviceExecutors = data.data || [];
+                }
+            } catch (_) {}
+        },
+        getExecutorLabel(id) {
+            const st = (this.serviceExecutors || []).find((s) => String(s.id) === String(id));
+            return st ? st.name : 'Petugas';
+        },
+        openPosCashModal() {
+            this.posCashForm = { type: 'cash_out', amount: 0, description: '' };
+            this.showPosCashModal = true;
+        },
+        async submitPosCashMovement() {
+            try {
+                const res = await this.authFetch('/api/expenses', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        outlet_id: this.currentOutlet.id || 1,
+                        type: this.posCashForm.type,
+                        category: this.posCashForm.type === 'cash_in' ? 'Kas Masuk Laci' : 'Kas Keluar Laci',
+                        amount: Number(this.posCashForm.amount),
+                        description: this.posCashForm.description,
+                        attach_to_shift: true,
+                    }),
+                });
+                const data = await this.parseJsonSafe(res);
+                if (res.ok) {
+                    this.showPosCashModal = false;
+                    await this.loadShift();
+                    Swal.fire({ icon: 'success', title: 'Kas Laci Dicatat', text: data.message, timer: 1400, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: data.message || 'Gagal mencatat kas laci.', confirmButtonColor: '#0D7A5F' });
+                }
+            } catch (e) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: e.message || 'Koneksi terputus.', confirmButtonColor: '#0D7A5F' });
+            }
+        },
+        printKitchenTicket() {
+            const r = this.lastReceipt || {};
+            const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const lines = (r.items || []).map((it) => `<tr><td style="padding:4px 0;font-weight:bold;">${esc(it.qty)}x ${esc(it.name)}${it.performer_name ? '<br><small>Petugas: ' + esc(it.performer_name) + '</small>' : ''}</td></tr>`).join('');
+            const w = window.open('', '_blank', 'width=320,height=520');
+            if (!w) return window.print();
+            w.document.write(`<html><head><title>Nota Dapur / Work Order</title></head><body style="font-family:monospace;padding:12px;font-size:13px;">
+                <div style="text-align:center;border-bottom:1px dashed #333;padding-bottom:8px;margin-bottom:8px;">
+                    <strong>WORK ORDER / DAPUR</strong><br>
+                    ${r.queue_number ? '<div style="font-size:18px;font-weight:bold;">ANTREAN #' + String(r.queue_number).padStart(3, '0') + '</div>' : ''}
+                    <div>${esc(r.invoice_number || '')} · ${esc(r.date || '')}</div>
+                    ${r.notes ? '<div>Catatan: <b>' + esc(r.notes) + '</b></div>' : ''}
+                </div>
+                <table style="width:100%;border-collapse:collapse;">${lines}</table>
+                <script>window.print();<\/script></body></html>`);
+            w.document.close();
+        },
+        sendWhatsappReceipt() {
+            const r = this.lastReceipt || {};
+            const lines = [
+                `*${r.business_name || 'Tandha POS'}* (${r.outlet_name || ''})`,
+                `No: ${r.invoice_number || '-'}${r.queue_number ? ' | Antrean #' + String(r.queue_number).padStart(3, '0') : ''}`,
+                `Tanggal: ${r.date || '-'}`,
+                '------------------------------',
+                ...(r.items || []).map((it) => `${it.qty}x ${it.name} = ${this.formatRupiah(it.subtotal)}`),
+                '------------------------------',
+                `Total: *${this.formatRupiah(r.total_amount)}* (${r.payment_method || '-'})`,
+            ];
+            if (Number(r.due_amount || 0) > 0) {
+                lines.push(`Terbayar: ${this.formatRupiah(r.paid_total)} | Sisa Kasbon: *${this.formatRupiah(r.due_amount)}*`);
+            }
+            lines.push(r.footer || 'Terima kasih atas kunjungan Anda!');
+            const rawPhone = String(r.customer_phone || '').replace(/\D+/g, '');
+            const waPhone = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : rawPhone;
+            const url = waPhone
+                ? `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`
+                : `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+            window.open(url, '_blank', 'noopener');
+        },
         async submitOpenShift() {
             if (this.isPreviewMode) {
                 Swal.fire({ icon: 'info', title: 'Mode Tinjau Pemilik', text: 'Shift kasir hanya dibuka oleh akun Kasir.', confirmButtonColor: '#0D7A5F' });
@@ -1493,7 +1875,9 @@ function posApp() {
             }
         },
         openCloseShiftModal() {
-            this.actualCashInput = Number(this.activeShift.initial_cash) + Number(this.activeShift.cash_sales_total);
+            const cashIn = Number(this.activeShift.cash_in_total || 0);
+            const cashOut = Number(this.activeShift.cash_out_total || 0);
+            this.actualCashInput = Number(this.activeShift.initial_cash) + Number(this.activeShift.cash_sales_total) + cashIn - cashOut;
             this.shiftCloseNotes = '';
             this.showCloseShiftModal = true;
         },
@@ -1591,6 +1975,7 @@ function posApp() {
                 : (this.business.tax_percentage ?? this.taxPercentage);
             this.lastReceipt = {
                 invoice_number: txn.invoice_number,
+                queue_number: txn.queue_number || null,
                 date: this.formatDate(txn.created_at),
                 business_name: this.business.name || 'Tandha',
                 outlet_name: out.name || '-',
@@ -1607,14 +1992,23 @@ function posApp() {
                     qty: it.quantity,
                     price: it.sell_price,
                     subtotal: it.subtotal,
+                    performer_name: it.performer ? it.performer.name : null,
                 })),
                 subtotal: txn.subtotal,
                 discount_total: txn.discount_total,
+                service_charge_amount: txn.service_charge_amount || 0,
+                rounding_amount: txn.rounding_amount || 0,
                 tax_amount: txn.tax_amount,
                 total_amount: txn.total_amount,
-                payment_method: txn.payment ? txn.payment.payment_method.toUpperCase() : '-',
+                paid_total: txn.paid_total || txn.total_amount,
+                due_amount: txn.due_amount || 0,
+                payment_method: (Array.isArray(txn.payments) && txn.payments.length > 1)
+                    ? txn.payments.map(p => String(p.payment_method || '').toUpperCase()).join(' + ')
+                    : (txn.payment ? txn.payment.payment_method.toUpperCase() : (Number(txn.due_amount || 0) > 0 ? 'KASBON' : '-')),
                 reference_number: txn.payment ? txn.payment.reference_number : null,
-                amount_paid: txn.payment ? txn.payment.amount_paid : txn.total_amount,
+                amount_paid: (Array.isArray(txn.payments) && txn.payments.length > 0)
+                    ? txn.payments.reduce((s, p) => s + Number(p.amount_paid || 0), 0)
+                    : (txn.payment ? txn.payment.amount_paid : txn.total_amount),
                 change_amount: txn.payment ? txn.payment.change_amount : 0,
                 footer: out.receipt_footer || this.business.receipt_footer || '',
             };

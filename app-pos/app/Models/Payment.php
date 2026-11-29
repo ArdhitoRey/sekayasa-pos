@@ -12,6 +12,9 @@ class Payment extends Model
         'amount_paid',
         'change_amount',
         'reference_number',
+        'payment_type',
+        'collected_by_user_id',
+        'notes',
     ];
 
     protected $casts = [
@@ -22,5 +25,10 @@ class Payment extends Model
     public function transaction()
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    public function collector()
+    {
+        return $this->belongsTo(User::class, 'collected_by_user_id');
     }
 }

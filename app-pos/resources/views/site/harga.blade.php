@@ -36,15 +36,15 @@
                     $isPopular = $plan->slug === 'business';
                     $features = is_array($plan->features) ? $plan->features : [];
                     $featureLabels = [
-                        'pos_mobile' => 'Terminal Kasir Web & Android WebAPK',
-                        'basic_inventory' => 'Manajemen Stok Produk & Barcode SKU',
-                        'daily_report' => 'Rekap Penjualan Harian & Shift Kasir',
-                        'multi_outlet' => 'Manajemen Multi-Outlet Terpusat',
-                        'shift_management' => 'Kontrol Selisih Kas Tutup Shift',
-                        'profit_report' => 'Laporan HPP & Margin Laba Kotor',
-                        'stock_transfer' => 'Transfer Stok Antar-Cabang',
-                        'all_features' => 'Seluruh Fitur Template POS Lengkap',
-                        'api_access' => 'Akses API Integrasi & Ekspor Penuh',
+                        'pos_mobile' => 'Terminal Kasir Web & Android WebAPK + Mode Produk/Jasa',
+                        'basic_inventory' => 'Manajemen Stok, Bedah Bahan (BoM) & Catatan Pengeluaran Kas (Aktif Sesuai Kebutuhan)',
+                        'daily_report' => 'Rekap Penjualan Harian, Antrean, Nota Dapur & Struk WhatsApp',
+                        'multi_outlet' => 'Manajemen Multi-Outlet + Komisi Jasa Staf & Service Charge Cabang',
+                        'shift_management' => 'Kontrol Selisih Kas Tutup Shift & Harga Grosir Bertingkat',
+                        'profit_report' => 'Laporan HPP, Laba Bersih & Pembelian Supplier / Kulakan PO',
+                        'stock_transfer' => 'Transfer Stok Antar-Cabang Real-Time',
+                        'all_features' => 'Seluruh Fitur Starter & Business Lengkap',
+                        'api_access' => 'Ekspor & Impor Massal CSV, Split Payment & Catatan Piutang / Kasbon',
                         'priority_support' => 'Pendampingan & Dukungan Prioritas',
                     ];
                 @endphp

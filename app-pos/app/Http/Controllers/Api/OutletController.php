@@ -63,6 +63,8 @@ class OutletController extends Controller
             'receipt_header' => 'nullable|string|max:255',
             'receipt_footer' => 'nullable|string|max:255',
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
+            'service_charge_percentage' => 'nullable|numeric|min:0|max:50',
+            'rounding_mode' => 'nullable|in:none,nearest_100,nearest_500',
             'feature_overrides' => 'nullable|array',
         ]);
 
@@ -90,6 +92,8 @@ class OutletController extends Controller
                 'receipt_header' => $validated['receipt_header'] ?? null,
                 'receipt_footer' => $validated['receipt_footer'] ?? null,
                 'tax_percentage' => $validated['tax_percentage'] ?? null,
+                'service_charge_percentage' => round((float) ($validated['service_charge_percentage'] ?? 0), 2),
+                'rounding_mode' => $validated['rounding_mode'] ?? 'none',
                 'feature_overrides' => $validated['feature_overrides'] ?? null,
                 'is_active' => true,
             ]);
@@ -123,6 +127,8 @@ class OutletController extends Controller
             'receipt_header' => 'nullable|string|max:255',
             'receipt_footer' => 'nullable|string|max:255',
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
+            'service_charge_percentage' => 'nullable|numeric|min:0|max:50',
+            'rounding_mode' => 'nullable|in:none,nearest_100,nearest_500',
             'feature_overrides' => 'nullable|array',
             'is_active' => 'boolean',
         ]);

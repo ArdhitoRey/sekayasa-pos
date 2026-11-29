@@ -16,6 +16,8 @@ class Outlet extends Model
         'receipt_header',
         'receipt_footer',
         'tax_percentage',
+        'service_charge_percentage',
+        'rounding_mode',
         'feature_overrides',
         'is_active',
     ];
@@ -23,6 +25,7 @@ class Outlet extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'tax_percentage' => 'float',
+        'service_charge_percentage' => 'float',
         'feature_overrides' => 'array',
     ];
 

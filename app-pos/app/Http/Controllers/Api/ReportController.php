@@ -59,16 +59,38 @@ class ReportController extends Controller
         $todayTransactions = (int) $todayQuery->count();
         $todayAvgBasket = $todayTransactions > 0 ? round($todaySales / $todayTransactions) : 0;
 
-        // 2. Low Stock Count
-        $lowStockCount = Product::where('business_id', $businessId)
-            ->where('is_active', true)
-            ->whereHas('inventory', function ($q) use ($outletId) {
-                if ($outletId) {
-                    $q->where('outlet_id', $outletId);
-                }
-                $q->whereRaw('inventory.stock_quantity <= products.min_stock_alert');
-            })
-            ->count();
+        $business = $user->business;
+        $focusMode = $business ? $business->resolvedFocusMode() : 'both';
+        $bizSettings = $business ? $business->resolvedFeatureSettings() : [];
+
+        // 2. Low Stock Count (excludes non-stock services and BoM recipe items; counts ingredients when BoM enabled)
+        $lowStockCount = 0;
+        $lowIngredientCount = 0;
+        if ($focusMode !== 'service') {
+            $lowStockCount = Product::where('business_id', $businessId)
+                ->where('is_active', true)
+                ->where('item_type', 'product')
+                ->where('uses_recipe', false)
+                ->whereHas('inventory', function ($q) use ($outletId) {
+                    if ($outletId) {
+                        $q->where('outlet_id', $outletId);
+                    }
+                    $q->whereRaw('inventory.stock_quantity <= products.min_stock_alert');
+                })
+                ->count();
+
+            if (!empty($bizSettings['feature_bom_recipes'])) {
+                $lowIngredientCount = \App\Models\Ingredient::where('business_id', $businessId)
+                    ->where('is_active', true)
+                    ->whereHas('inventories', function ($q) use ($outletId) {
+                        if ($outletId) {
+                            $q->where('outlet_id', $outletId);
+                        }
+                        $q->whereRaw('ingredient_inventories.stock_quantity <= ingredients.min_stock_alert');
+                    })
+                    ->count();
+            }
+        }
 
         // 3. Top 5 Best Sellers
         $topProducts = TransactionItem::whereHas('transaction', function ($q) use ($businessId, $outletId) {
@@ -111,7 +133,9 @@ class ReportController extends Controller
                 'today_sales' => $todaySales,
                 'today_transactions' => $todayTransactions,
                 'today_avg_basket' => $todayAvgBasket,
-                'low_stock_count' => $lowStockCount,
+                'low_stock_count' => $lowStockCount + $lowIngredientCount,
+                'low_product_stock_count' => $lowStockCount,
+                'low_ingredient_count' => $lowIngredientCount,
                 'top_products' => $topProducts,
                 'payment_breakdown' => $paymentBreakdown,
                 'sales_trend' => $salesTrend,
@@ -234,6 +258,28 @@ class ReportController extends Controller
         $totalGrossProfit = round((float) $items->sum('gross_profit'), 2);
         $marginPercentage = $totalRevenue > 0 ? round(($totalGrossProfit / $totalRevenue) * 100, 2) : 0;
 
+        $business = $user->business;
+        $totalExpenses = 0.0;
+        if ($business && $business->isFeatureActive('feature_expenses_cashflow')) {
+            $totalExpenses = round((float) \App\Models\Expense::where('business_id', $businessId)
+                ->where('type', 'expense')
+                ->whereBetween('expense_date', [$startAt->toDateString(), $endAt->toDateString()])
+                ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
+                ->sum('amount'), 2);
+        }
+
+        $totalCommission = 0.0;
+        if ($business && $business->isFeatureActive('feature_staff_commission')) {
+            $totalCommission = round((float) TransactionItem::join('transactions as t', 't.id', '=', 'transaction_items.transaction_id')
+                ->where('t.business_id', $businessId)
+                ->where('t.payment_status', 'paid')
+                ->whereBetween('t.created_at', [$startAt, $endAt])
+                ->when($outletId, fn ($q) => $q->where('t.outlet_id', $outletId))
+                ->sum('transaction_items.commission_amount'), 2);
+        }
+
+        $netProfit = round($totalGrossProfit - $totalExpenses - $totalCommission, 2);
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -241,6 +287,9 @@ class ReportController extends Controller
                     'total_revenue' => (float) $totalRevenue,
                     'total_cogs' => (float) $totalCogs,
                     'total_gross_profit' => (float) $totalGrossProfit,
+                    'total_expenses' => (float) $totalExpenses,
+                    'total_commission' => (float) $totalCommission,
+                    'net_profit' => (float) $netProfit,
                     'profit_margin_percentage' => $marginPercentage,
                 ],
                 'products' => $items,

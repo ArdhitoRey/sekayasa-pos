@@ -28,6 +28,7 @@ class Business extends Model
         'receipt_footer',
         'is_active',
         'service_type',
+        'pos_focus_mode',
         'feature_settings',
     ];
 
@@ -38,7 +39,7 @@ class Business extends Model
     ];
 
     /**
-     * Default customizable feature switches for Cashier POS & Admin Toko.
+     * Default customizable feature switches for Cashier POS, Admin Toko & plan-tiered opt-in modules.
      */
     public static function defaultFeatureSettings(): array
     {
@@ -50,17 +51,126 @@ class Business extends Model
             'pos_allow_history' => true,
             'pos_allow_void' => true,
             'pos_require_shift' => true,
+            'pos_show_type_filter' => true,
+            'pos_show_stock_badge' => true,
+            'feature_bom_recipes' => true,
             'admin_view_dashboard' => true,
             'admin_manage_products' => true,
             'admin_manage_categories' => true,
             'admin_manage_inventory' => true,
+            'admin_manage_ingredients' => true,
             'admin_view_sales_report' => true,
             'admin_view_shift_history' => true,
+            // Starter+ Opt-In (Default OFF so UI stays clean until Owner enables)
+            'feature_expenses_cashflow' => false,
+            'pos_auto_queue_number' => false,
+            'pos_whatsapp_receipt' => false,
+            'pos_kitchen_ticket' => false,
+            // Business+ Opt-In (Default OFF)
+            'feature_stock_transfer' => false,
+            'feature_supplier_purchases' => false,
+            'feature_staff_commission' => false,
+            'feature_service_charge' => false,
+            'feature_wholesale_pricing' => false,
+            // Pro Enterprise Opt-In (Default OFF)
+            'feature_export_reports' => false,
+            'feature_bulk_import_products' => false,
+            'feature_split_payment' => false,
+            'feature_customer_receivables' => false,
         ];
     }
 
     /**
-     * Effective feature settings merged from defaults, business settings, and optional branch override.
+     * Minimum subscription tier requirements for gated opt-in features.
+     */
+    public static function planFeatureRequirements(): array
+    {
+        return [
+            'feature_expenses_cashflow' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Pengeluaran & Kas Laci (Laba Bersih)'],
+            'pos_auto_queue_number' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Nomor Antrean Order Otomatis'],
+            'pos_whatsapp_receipt' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Kirim Struk Ringkas via WhatsApp'],
+            'pos_kitchen_ticket' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Cetak Nota Dapur / Work Order'],
+            'feature_stock_transfer' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Transfer Stok Antar-Cabang'],
+            'feature_supplier_purchases' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Pembelian Supplier & Kulakan (PO)'],
+            'feature_staff_commission' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Komisi & Pelaksana Layanan Jasa'],
+            'feature_service_charge' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Biaya Layanan & Pembulatan Tunai'],
+            'feature_wholesale_pricing' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Harga Grosir Bertingkat'],
+            'feature_export_reports' => ['min_rank' => 3, 'min_plan' => 'Pro Enterprise', 'title' => 'Ekspor Laporan Penjualan, Laba & Stok (CSV)'],
+            'feature_bulk_import_products' => ['min_rank' => 3, 'min_plan' => 'Pro Enterprise', 'title' => 'Import Katalog Produk Massal (CSV)'],
+            'feature_split_payment' => ['min_rank' => 3, 'min_plan' => 'Pro Enterprise', 'title' => 'Split Payment (2 Metode Bayar)'],
+            'feature_customer_receivables' => ['min_rank' => 3, 'min_plan' => 'Pro Enterprise', 'title' => 'DP / Uang Muka & Kasbon Pelanggan'],
+        ];
+    }
+
+    public function planTierSlug(): string
+    {
+        if (!$this->hasSubscribedAppAccess()) {
+            return 'none';
+        }
+        $sub = $this->relationLoaded('currentSubscription')
+            ? $this->currentSubscription
+            : $this->currentSubscription()->with('plan')->first();
+        if (!$sub || !$sub->plan || !$sub->isActive()) {
+            return 'none';
+        }
+
+        $slug = strtolower(trim((string) ($sub->plan->slug ?? 'starter')));
+        $feats = is_array($sub->plan->features) ? $sub->plan->features : [];
+        if (in_array('all_features', $feats, true) || str_contains($slug, 'pro') || str_contains($slug, 'enterprise')) {
+            return 'pro';
+        }
+        if (str_contains($slug, 'business') || in_array('multi_outlet', $feats, true) || in_array('stock_transfer', $feats, true)) {
+            return 'business';
+        }
+        return 'starter';
+    }
+
+    public function planTierRank(): int
+    {
+        return match ($this->planTierSlug()) {
+            'pro' => 3,
+            'business' => 2,
+            'starter' => 1,
+            default => 0,
+        };
+    }
+
+    public function planSupportsFeature(string $key): bool
+    {
+        $reqs = self::planFeatureRequirements();
+        if (!array_key_exists($key, $reqs)) {
+            return true;
+        }
+        return $this->planTierRank() >= (int) ($reqs[$key]['min_rank'] ?? 1);
+    }
+
+    public function isFeatureActive(string $key, ?Outlet $outlet = null): bool
+    {
+        if (!$this->planSupportsFeature($key)) {
+            return false;
+        }
+        $settings = $this->resolvedFeatureSettings($outlet);
+        return !empty($settings[$key]);
+    }
+
+    public function eligibleFeatures(): array
+    {
+        $rank = $this->planTierRank();
+        $out = [];
+        foreach (self::planFeatureRequirements() as $key => $meta) {
+            $out[$key] = $rank >= (int) $meta['min_rank'];
+        }
+        return $out;
+    }
+
+    public function resolvedFocusMode(): string
+    {
+        $mode = (string) ($this->pos_focus_mode ?? 'both');
+        return in_array($mode, ['product', 'service', 'both'], true) ? $mode : 'both';
+    }
+
+    /**
+     * Effective feature settings merged from defaults, business settings, plan eligibility, and branch override.
      */
     public function resolvedFeatureSettings(?Outlet $outlet = null): array
     {
@@ -77,6 +187,13 @@ class Business extends Model
                 if (array_key_exists($key, $resolved) && $val !== null) {
                     $resolved[$key] = (bool) $val;
                 }
+            }
+        }
+
+        // Enforce plan tier gates regardless of stale stored flags after plan changes
+        foreach (self::planFeatureRequirements() as $key => $meta) {
+            if (!$this->planSupportsFeature($key)) {
+                $resolved[$key] = false;
             }
         }
 
@@ -206,6 +323,9 @@ class Business extends Model
             $hasAccess = $this->hasSubscribedAppAccess();
             $summary['can_install_apk'] = $hasAccess;
             $summary['has_active_subscription'] = $hasAccess;
+            $summary['plan_tier_slug'] = $this->planTierSlug();
+            $summary['plan_tier_rank'] = $this->planTierRank();
+            $summary['eligible_features'] = $this->eligibleFeatures();
             return $summary;
         }
 
@@ -214,6 +334,9 @@ class Business extends Model
             'plan_id' => null,
             'plan_name' => 'Belum Berlangganan',
             'plan_slug' => 'none',
+            'plan_tier_slug' => 'none',
+            'plan_tier_rank' => 0,
+            'eligible_features' => $this->eligibleFeatures(),
             'price_monthly' => 0,
             'status' => 'none',
             'lifecycle_status' => 'none',

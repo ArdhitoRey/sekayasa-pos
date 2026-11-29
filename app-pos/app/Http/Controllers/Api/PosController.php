@@ -7,10 +7,13 @@ use App\Models\ActivityLog;
 use App\Models\Business;
 use App\Models\CashierShift;
 use App\Models\Customer;
+use App\Models\IngredientInventory;
+use App\Models\IngredientMovement;
 use App\Models\Inventory;
 use App\Models\Outlet;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductRecipe;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
@@ -103,12 +106,19 @@ class PosController extends Controller
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.discount_amount' => 'nullable|numeric|min:0',
+            'items.*.performed_by_user_id' => 'nullable|integer',
             'discount_type' => 'nullable|in:fixed,percent',
             'discount_amount' => 'nullable|numeric|min:0',
             'tax_percentage' => 'nullable|numeric|min:0',
-            'payment_method' => 'required|in:cash,transfer,qris,ewallet',
-            'amount_paid' => 'required|numeric|min:0',
+            'payment_method' => 'required_without:payments|nullable|in:cash,transfer,qris,ewallet',
+            'amount_paid' => 'required_without:payments|nullable|numeric|min:0',
             'reference_number' => 'nullable|string|max:100',
+            'payments' => 'nullable|array|min:1|max:2',
+            'payments.*.payment_method' => 'required_with:payments|in:cash,transfer,qris,ewallet',
+            'payments.*.amount_paid' => 'required_with:payments|numeric|gt:0',
+            'payments.*.reference_number' => 'nullable|string|max:100',
+            'is_credit_sale' => 'nullable|boolean',
+            'receivable_due_date' => 'nullable|date',
             'notes' => 'nullable|string',
         ]);
 
@@ -128,6 +138,33 @@ class PosController extends Controller
         }
         $business = Business::findOrFail($businessId);
         $effectiveSettings = $business->resolvedFeatureSettings($outlet);
+
+        $isCreditSale = !empty($validated['is_credit_sale']);
+        $rawPayments = !empty($validated['payments']) && is_array($validated['payments']) ? $validated['payments'] : null;
+
+        if ($rawPayments && count($rawPayments) > 1 && empty($effectiveSettings['feature_split_payment'])) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FEATURE_DISABLED',
+                'message' => 'Fitur Split Payment (2 Metode Bayar) tidak aktif atau tidak termasuk dalam paket langganan Anda.',
+            ], 403);
+        }
+
+        if ($isCreditSale) {
+            if (empty($effectiveSettings['feature_customer_receivables'])) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'FEATURE_DISABLED',
+                    'message' => 'Fitur DP / Kasbon Pelanggan tidak aktif atau tidak termasuk dalam paket langganan Anda.',
+                ], 403);
+            }
+            if (empty($validated['customer_id'])) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Transaksi DP / Kasbon wajib memilih data pelanggan terlebih dahulu.',
+                ], 422);
+            }
+        }
 
         if ($user->role === 'cashier' && empty($effectiveSettings['pos_allow_discount']) && (float) ($validated['discount_amount'] ?? 0) > 0) {
             return response()->json([
@@ -196,7 +233,7 @@ class PosController extends Controller
                     }
                 }
 
-                // Aggregate cumulative quantities and lock inventory rows in deterministic ID order (prevents duplicate product_id bypass & deadlocks)
+                // Aggregate cumulative quantities and lock inventory / ingredient rows in deterministic ID order
                 $qtyPerProduct = [];
                 $productIds = [];
                 foreach ($validated['items'] as $itemData) {
@@ -207,48 +244,141 @@ class PosController extends Controller
                 }
                 ksort($productIds);
 
+                $focusMode = $business->resolvedFocusMode();
+                $bomEnabled = !empty($effectiveSettings['feature_bom_recipes']) && $focusMode !== 'service';
+
                 $lockedProducts = [];
                 $lockedInventories = [];
+                $recipeMap = [];
+                $ingredientDemands = [];
+
                 foreach ($productIds as $pid) {
-                    $lockedProducts[$pid] = Product::where('business_id', $businessId)
+                    $prod = Product::where('business_id', $businessId)
+                        ->with('wholesaleTiers')
                         ->where('is_active', true)
                         ->findOrFail($pid);
+
+                    if ($focusMode === 'product' && $prod->isService()) {
+                        throw new \Exception("Bisnis saat ini dalam Mode Fokus Produk. Item jasa '{$prod->name}' tidak dapat diproses.");
+                    }
+                    if ($focusMode === 'service' && !$prod->isService()) {
+                        throw new \Exception("Bisnis saat ini dalam Mode Fokus Jasa. Produk fisik '{$prod->name}' tidak dapat diproses.");
+                    }
+
+                    $lockedProducts[$pid] = $prod;
+                    $needed = $qtyPerProduct[$pid];
+
+                    if ($prod->isService()) {
+                        continue;
+                    }
+
+                    if ($prod->uses_recipe && $bomEnabled) {
+                        $recipes = ProductRecipe::where('product_id', $prod->id)
+                            ->with('ingredient')
+                            ->get()
+                            ->filter(fn ($r) => $r->ingredient && $r->ingredient->is_active && (float) $r->quantity_required > 0)
+                            ->values();
+
+                        if ($recipes->isEmpty()) {
+                            throw new \Exception("Menu resep '{$prod->name}' belum memiliki komposisi bahan baku aktif.");
+                        }
+
+                        $recipeMap[$pid] = $recipes;
+                        foreach ($recipes as $rec) {
+                            $iid = (int) $rec->ingredient_id;
+                            $ingredientDemands[$iid] = round(($ingredientDemands[$iid] ?? 0.0) + ((float) $rec->quantity_required * $needed), 3);
+                        }
+                        continue;
+                    }
+
                     $lockedInventories[$pid] = Inventory::where('outlet_id', $outletId)
                         ->where('product_id', $pid)
                         ->lockForUpdate()
                         ->first();
 
                     $inv = $lockedInventories[$pid];
-                    $prod = $lockedProducts[$pid];
-                    $needed = $qtyPerProduct[$pid];
                     if (!$inv || $inv->stock_quantity < $needed) {
                         $available = $inv ? $inv->stock_quantity : 0;
                         throw new \Exception("Stok tidak mencukupi untuk '{$prod->name}'. Tersedia: {$available}, Diminta: {$needed}");
                     }
                 }
 
+                // Lock all required raw ingredient inventory rows in sorted ID order to prevent race conditions & deadlocks
+                $lockedIngredientInventories = [];
+                if (!empty($ingredientDemands)) {
+                    $sortedIids = array_keys($ingredientDemands);
+                    sort($sortedIids);
+                    foreach ($sortedIids as $iid) {
+                        $ingInv = IngredientInventory::where('outlet_id', $outletId)
+                            ->where('ingredient_id', $iid)
+                            ->lockForUpdate()
+                            ->first();
+                        $neededIng = $ingredientDemands[$iid];
+                        $availIng = $ingInv ? (float) $ingInv->stock_quantity : 0.0;
+                        if (!$ingInv || ($availIng + 0.00001) < $neededIng) {
+                            $ingRow = collect($recipeMap)->flatten(1)->firstWhere('ingredient_id', $iid)?->ingredient;
+                            $ingName = $ingRow ? $ingRow->name : "Bahan #{$iid}";
+                            $unit = $ingRow ? $ingRow->unit_name : '';
+                            throw new \Exception("Stok bahan '{$ingName}' tidak mencukupi untuk resep. Tersedia: {$availIng} {$unit}, Dibutuhkan: {$neededIng} {$unit}");
+                        }
+                        $lockedIngredientInventories[$iid] = $ingInv;
+                    }
+                }
+
                 // Calculate Subtotal & Validate Line Items
                 $subtotal = 0;
                 $itemsToProcess = [];
+                $wholesaleEnabled = !empty($effectiveSettings['feature_wholesale_pricing']);
+                $commissionEnabled = !empty($effectiveSettings['feature_staff_commission']);
 
+                $performerCache = [];
                 foreach ($validated['items'] as $itemData) {
                     $pid = (int) $itemData['product_id'];
                     $product = $lockedProducts[$pid];
-                    $inventory = $lockedInventories[$pid];
+                    $inventory = $lockedInventories[$pid] ?? null;
+                    $qty = (int) $itemData['quantity'];
 
                     $rawItemDiscount = (float) ($itemData['discount_amount'] ?? 0);
                     if ($user->role === 'cashier' && empty($effectiveSettings['pos_allow_discount']) && $rawItemDiscount > 0) {
                         throw new \Exception('Pemilik bisnis menonaktifkan fitur pemberian diskon untuk kasir pada outlet ini.');
                     }
-                    $lineGross = (float) $product->sell_price * (int) $itemData['quantity'];
+
+                    $priceInfo = $wholesaleEnabled
+                        ? $product->resolveEffectiveSellPrice($qty)
+                        : ['price' => (float) $product->sell_price, 'wholesale_applied' => false];
+                    $unitSellPrice = (float) $priceInfo['price'];
+
+                    $lineGross = $unitSellPrice * $qty;
                     $itemDiscount = min(max(0, $rawItemDiscount), $lineGross);
                     $lineSubtotal = $lineGross - $itemDiscount;
                     $subtotal += $lineSubtotal;
 
+                    $performerId = null;
+                    $commissionRate = 0.0;
+                    $commissionAmount = 0.0;
+                    if ($commissionEnabled && !empty($itemData['performed_by_user_id'])) {
+                        $reqStaffId = (int) $itemData['performed_by_user_id'];
+                        if (!array_key_exists($reqStaffId, $performerCache)) {
+                            $performerCache[$reqStaffId] = User::where('business_id', $businessId)
+                                ->where('is_active', true)
+                                ->findOrFail($reqStaffId);
+                        }
+                        $perfUser = $performerCache[$reqStaffId];
+                        $performerId = $perfUser->id;
+                        $commissionRate = max(0.0, (float) ($perfUser->service_commission_rate ?? 0));
+                        $commissionAmount = round(($lineSubtotal * $commissionRate) / 100, 2);
+                    }
+
                     $itemsToProcess[] = [
                         'product' => $product,
                         'inventory' => $inventory,
-                        'quantity' => (int) $itemData['quantity'],
+                        'recipes' => $recipeMap[$pid] ?? null,
+                        'quantity' => $qty,
+                        'unit_sell_price' => $unitSellPrice,
+                        'wholesale_applied' => (bool) $priceInfo['wholesale_applied'],
+                        'performed_by_user_id' => $performerId,
+                        'commission_rate' => $commissionRate,
+                        'commission_amount' => $commissionAmount,
                         'discount_amount' => $itemDiscount,
                         'line_subtotal' => $lineSubtotal,
                     ];
@@ -266,13 +396,28 @@ class PosController extends Controller
             }
             $discountTotal = min($discountTotal, $subtotal);
 
-            // Calculate Tax strictly from authoritative Business / Branch rule to prevent client tax tampering
+            // Calculate Service Charge, Tax & Optional Cash Rounding
             $taxPercentage = $user->role === 'cashier'
                 ? (float) $outlet->effectiveTaxPercentage($business)
                 : min(100, max(0, (float) ($validated['tax_percentage'] ?? $outlet->effectiveTaxPercentage($business))));
             $taxableAmount = max(0, $subtotal - $discountTotal);
+            $serviceChargeRate = !empty($effectiveSettings['feature_service_charge'])
+                ? max(0.0, (float) ($outlet->service_charge_percentage ?? 0))
+                : 0.0;
+            $serviceChargeAmount = round(($taxableAmount * $serviceChargeRate) / 100);
             $taxAmount = round(($taxableAmount * $taxPercentage) / 100);
-            $totalAmount = round($taxableAmount + $taxAmount);
+            $rawTotal = round($taxableAmount + $serviceChargeAmount + $taxAmount);
+
+            $roundingAmount = 0.0;
+            $roundingMode = !empty($effectiveSettings['feature_service_charge']) ? (string) ($outlet->rounding_mode ?? 'none') : 'none';
+            if ($roundingMode === 'nearest_100') {
+                $rounded = round($rawTotal / 100) * 100;
+                $roundingAmount = round($rounded - $rawTotal, 2);
+            } elseif ($roundingMode === 'nearest_500') {
+                $rounded = round($rawTotal / 500) * 500;
+                $roundingAmount = round($rounded - $rawTotal, 2);
+            }
+            $totalAmount = max(0, round($rawTotal + $roundingAmount, 2));
 
             $storedDiscountAmount = 0;
             if (!empty($validated['discount_type']) && !empty($validated['discount_amount'])) {
@@ -281,15 +426,71 @@ class PosController extends Controller
                     : $discountTotal;
             }
 
-            // Validate Payment
-            $amountPaid = $validated['amount_paid'];
-            if ($amountPaid < $totalAmount) {
-                throw new \Exception("Jumlah pembayaran (Rp " . number_format($amountPaid, 0, ',', '.') . ") kurang dari total belanja (Rp " . number_format($totalAmount, 0, ',', '.') . ")");
+            // Normalize Single / Split Payments & Optional Credit (DP / Kasbon)
+            $rawPayments = !empty($validated['payments']) && is_array($validated['payments']) ? $validated['payments'] : null;
+            $paymentRows = $rawPayments ?: [[
+                'payment_method' => $validated['payment_method'],
+                'amount_paid' => (float) $validated['amount_paid'],
+                'reference_number' => $validated['reference_number'] ?? null,
+            ]];
+
+            $sumTendered = round(collect($paymentRows)->sum(fn ($p) => max(0, (float) ($p['amount_paid'] ?? 0))), 2);
+            $isCredit = !empty($validated['is_credit_sale']);
+            if (!$isCredit && $sumTendered < $totalAmount) {
+                throw new \Exception("Jumlah pembayaran (Rp " . number_format($sumTendered, 0, ',', '.') . ") kurang dari total belanja (Rp " . number_format($totalAmount, 0, ',', '.') . ")");
             }
 
-            $changeAmount = $validated['payment_method'] === 'cash' ? max(0, $amountPaid - $totalAmount) : 0;
+            $appliedTotal = round(min($sumTendered, $totalAmount), 2);
+            $dueAmount = $isCredit ? round(max(0, $totalAmount - $appliedTotal), 2) : 0.0;
+            $receivableStatus = $dueAmount <= 0.01 ? 'settled' : ($appliedTotal > 0 ? 'partial' : 'unpaid');
+            if ($receivableStatus === 'settled') {
+                $dueAmount = 0.0;
+            }
 
-            // Generate Unique Invoice Number (INV-OUTLET-Ymd-XXXX)
+            // Compute exact change (only for overpaid cash) & net applied per method for shift drawer accuracy
+            $remainingTarget = $appliedTotal;
+            $preparedPayments = [];
+            $cashNetToShift = 0.0;
+            $nonCashNetToShift = 0.0;
+            foreach ($paymentRows as $idx => $pRow) {
+                $method = $pRow['payment_method'];
+                $rawAmt = round(max(0, (float) ($pRow['amount_paid'] ?? 0)), 2);
+                if ($rawAmt <= 0 && count($paymentRows) > 1) {
+                    continue;
+                }
+                if ($rawAmt <= 0 && $isCredit) {
+                    continue;
+                }
+                $appliedHere = round(min($rawAmt, $remainingTarget), 2);
+                $remainingTarget = round(max(0, $remainingTarget - $appliedHere), 2);
+                $changeHere = $method === 'cash' ? round(max(0, $rawAmt - $appliedHere), 2) : 0.0;
+                if ($method === 'cash') {
+                    $cashNetToShift = round($cashNetToShift + $appliedHere, 2);
+                } else {
+                    $nonCashNetToShift = round($nonCashNetToShift + $appliedHere, 2);
+                }
+                $preparedPayments[] = [
+                    'payment_method' => $method,
+                    'amount_paid' => $rawAmt,
+                    'change_amount' => $changeHere,
+                    'reference_number' => $pRow['reference_number'] ?? null,
+                    'payment_type' => 'checkout',
+                    'collected_by_user_id' => $user->id,
+                ];
+            }
+            $changeAmount = round(collect($preparedPayments)->sum('change_amount'), 2);
+            $primaryMethod = count($preparedPayments) > 0 ? $preparedPayments[0]['payment_method'] : ($validated['payment_method'] ?? 'cash');
+
+            // Generate Unique Invoice Number & Atomic Daily Queue Number
+            $queueNumber = null;
+            if (!empty($effectiveSettings['pos_auto_queue_number'])) {
+                Outlet::whereKey($outletId)->lockForUpdate()->first();
+                $maxQ = Transaction::where('outlet_id', $outletId)
+                    ->whereDate('created_at', today())
+                    ->max('queue_number');
+                $queueNumber = ((int) ($maxQ ?? 0)) + 1;
+            }
+
             $datePrefix = date('Ymd');
             $uniqueCode = strtoupper(Str::random(4));
             $invoiceNumber = "INV-{$outletId}-{$datePrefix}-{$uniqueCode}";
@@ -302,70 +503,125 @@ class PosController extends Controller
                 'shift_id' => $shift ? $shift->id : null,
                 'customer_id' => $validated['customer_id'] ?? null,
                 'invoice_number' => $invoiceNumber,
+                'queue_number' => $queueNumber,
                 'subtotal' => $subtotal,
                 'discount_type' => $validated['discount_type'] ?? null,
                 'discount_amount' => $storedDiscountAmount,
                 'discount_total' => $discountTotal,
                 'tax_percentage' => $taxPercentage,
                 'tax_amount' => $taxAmount,
+                'service_charge_amount' => $serviceChargeAmount,
+                'rounding_amount' => $roundingAmount,
                 'total_amount' => $totalAmount,
+                'paid_total' => $appliedTotal,
+                'due_amount' => $dueAmount,
                 'payment_status' => 'paid',
+                'receivable_status' => $receivableStatus,
+                'receivable_due_date' => $dueAmount > 0 ? ($validated['receivable_due_date'] ?? null) : null,
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            // 2. Insert Items & Deduct Stock with Movement Log
+            // 2. Insert Items & Deduct Finished Stock / Recipe Ingredients with Movement Log
             foreach ($itemsToProcess as $item) {
                 $product = $item['product'];
                 $inventory = $item['inventory'];
+                $recipes = $item['recipes'];
                 $qty = $item['quantity'];
+
+                $itemBuyPrice = (float) $product->buy_price;
+                $recipeSnapshot = null;
+
+                if (!$product->isService() && $recipes && $recipes->isNotEmpty()) {
+                    $recipeSnapshot = [];
+                    $unitRecipeCost = 0.0;
+                    foreach ($recipes as $rec) {
+                        $iid = (int) $rec->ingredient_id;
+                        $ing = $rec->ingredient;
+                        $reqPerUnit = (float) $rec->quantity_required;
+                        $unitRecipeCost += $reqPerUnit * (float) $ing->cost_per_unit;
+                        $deductQty = round($reqPerUnit * $qty, 3);
+
+                        $ingInv = $lockedIngredientInventories[$iid];
+                        $beforeIng = round((float) $ingInv->stock_quantity, 3);
+                        $afterIng = round($beforeIng - $deductQty, 3);
+                        $ingInv->update(['stock_quantity' => $afterIng]);
+
+                        IngredientMovement::create([
+                            'business_id' => $businessId,
+                            'outlet_id' => $outletId,
+                            'ingredient_id' => $iid,
+                            'type' => 'sale',
+                            'quantity_before' => $beforeIng,
+                            'quantity_change' => -$deductQty,
+                            'quantity_after' => $afterIng,
+                            'reason' => "Resep #{$invoiceNumber}: {$product->name} x{$qty}",
+                            'user_id' => $user->id,
+                            'reference_type' => 'Transaction',
+                            'reference_id' => $transaction->id,
+                        ]);
+
+                        $recipeSnapshot[] = [
+                            'ingredient_id' => $iid,
+                            'ingredient_name' => $ing->name,
+                            'unit_name' => $ing->unit_name,
+                            'quantity_deducted' => $deductQty,
+                        ];
+                    }
+                    $itemBuyPrice = round($unitRecipeCost, 2);
+                }
 
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,
                     'product_id' => $product->id,
+                    'performed_by_user_id' => $item['performed_by_user_id'],
+                    'commission_rate' => $item['commission_rate'],
+                    'commission_amount' => $item['commission_amount'],
+                    'wholesale_applied' => $item['wholesale_applied'],
                     'product_name' => $product->name,
-                    'buy_price' => $product->buy_price,
-                    'sell_price' => $product->sell_price,
+                    'item_type' => $product->isService() ? 'service' : 'product',
+                    'buy_price' => $itemBuyPrice,
+                    'sell_price' => $item['unit_sell_price'],
                     'quantity' => $qty,
                     'discount_amount' => $item['discount_amount'],
                     'subtotal' => $item['line_subtotal'],
+                    'recipe_snapshot' => $recipeSnapshot,
                 ]);
 
-                // Update Stock
-                $beforeStock = $inventory->stock_quantity;
-                $afterStock = $beforeStock - $qty;
-                $inventory->update(['stock_quantity' => $afterStock]);
+                if (!$product->isService() && !$recipes && $inventory) {
+                    // Update Standard Finished Goods Stock
+                    $beforeStock = $inventory->stock_quantity;
+                    $afterStock = $beforeStock - $qty;
+                    $inventory->update(['stock_quantity' => $afterStock]);
 
-                // Stock Movement Record
-                StockMovement::create([
-                    'business_id' => $businessId,
-                    'outlet_id' => $outletId,
-                    'product_id' => $product->id,
-                    'type' => 'sale',
-                    'quantity_before' => $beforeStock,
-                    'quantity_change' => -$qty,
-                    'quantity_after' => $afterStock,
-                    'reason' => "Penjualan Struk #{$invoiceNumber}",
-                    'user_id' => $user->id,
-                    'reference_type' => 'Transaction',
-                    'reference_id' => $transaction->id,
-                ]);
+                    // Stock Movement Record
+                    StockMovement::create([
+                        'business_id' => $businessId,
+                        'outlet_id' => $outletId,
+                        'product_id' => $product->id,
+                        'type' => 'sale',
+                        'quantity_before' => $beforeStock,
+                        'quantity_change' => -$qty,
+                        'quantity_after' => $afterStock,
+                        'reason' => "Penjualan Struk #{$invoiceNumber}",
+                        'user_id' => $user->id,
+                        'reference_type' => 'Transaction',
+                        'reference_id' => $transaction->id,
+                    ]);
+                }
             }
 
-            // 3. Record Payment
-            $payment = Payment::create([
-                'transaction_id' => $transaction->id,
-                'payment_method' => $validated['payment_method'],
-                'amount_paid' => $amountPaid,
-                'change_amount' => $changeAmount,
-                'reference_number' => $validated['reference_number'] ?? null,
-            ]);
+            // 3. Record Payment(s) (Supports Split Payment & Partial/Zero Kasbon DP)
+            foreach ($preparedPayments as $payRow) {
+                Payment::create(array_merge(['transaction_id' => $transaction->id], $payRow));
+            }
 
-            // 4. Update Shift Totals
+            // 4. Update Shift Totals (Only actually collected cash & non-cash amounts!)
             if ($shift) {
-                if ($validated['payment_method'] === 'cash') {
-                    $shift->increment('cash_sales_total', $totalAmount);
-                } else {
-                    $shift->increment('non_cash_sales_total', $totalAmount);
+                if ($cashNetToShift > 0) {
+                    $shift->increment('cash_sales_total', $cashNetToShift);
+                }
+                if ($nonCashNetToShift > 0) {
+                    $shift->increment('non_cash_sales_total', $nonCashNetToShift);
                 }
             }
 
@@ -378,17 +634,22 @@ class PosController extends Controller
                 [
                     'invoice_number' => $transaction->invoice_number,
                     'outlet_id' => (int) $outletId,
-                    'payment_method' => $validated['payment_method'],
+                    'payment_method' => count($preparedPayments) > 1 ? 'split' : $primaryMethod,
+                    'receivable_status' => $receivableStatus,
                     'items_count' => count($itemsToProcess),
                     'total_amount' => (float) $totalAmount,
                 ],
                 $request->ip()
             );
 
-            $loadedTransaction = $transaction->load(['items', 'payment', 'customer', 'outlet', 'cashier']);
+            $loadedTransaction = $transaction->load(['items.performer:id,name,job_title', 'payment', 'payments', 'customer', 'outlet', 'cashier']);
             if ($user->role !== 'owner' && $loadedTransaction->items) {
                 $loadedTransaction->items->each->makeHidden('buy_price');
             }
+
+            $receiptMethodLabel = count($preparedPayments) > 1
+                ? collect($preparedPayments)->map(fn ($p) => strtoupper($p['payment_method']) . ' (' . number_format($p['amount_paid'], 0, ',', '.') . ')')->implode(' + ')
+                : ($dueAmount > 0 && count($preparedPayments) === 0 ? 'KASBON' : strtoupper($primaryMethod));
 
             return response()->json([
                 'status' => 'success',
@@ -397,6 +658,7 @@ class PosController extends Controller
                     'transaction' => $loadedTransaction,
                     'receipt' => [
                         'invoice_number' => $transaction->invoice_number,
+                        'queue_number' => $queueNumber,
                         'date' => $transaction->created_at->format('d/m/Y H:i'),
                         'business_name' => $business->name,
                         'outlet_name' => $transaction->outlet->name,
@@ -412,15 +674,23 @@ class PosController extends Controller
                                 'qty' => $it->quantity,
                                 'price' => $it->sell_price,
                                 'subtotal' => $it->subtotal,
+                                'performer_name' => $it->performer?->name,
+                                'wholesale_applied' => (bool) $it->wholesale_applied,
                             ];
                         }),
                         'subtotal' => $subtotal,
                         'discount_total' => $discountTotal,
+                        'service_charge_amount' => $serviceChargeAmount,
+                        'rounding_amount' => $roundingAmount,
                         'tax_amount' => $taxAmount,
                         'total_amount' => $totalAmount,
-                        'payment_method' => strtoupper($validated['payment_method']),
-                        'reference_number' => $payment->reference_number,
-                        'amount_paid' => $amountPaid,
+                        'paid_total' => $appliedTotal,
+                        'due_amount' => $dueAmount,
+                        'receivable_status' => $receivableStatus,
+                        'payment_method' => $receiptMethodLabel,
+                        'payments' => $preparedPayments,
+                        'reference_number' => $preparedPayments[0]['reference_number'] ?? null,
+                        'amount_paid' => $sumTendered,
                         'change_amount' => $changeAmount,
                         'tax_percentage' => (float) $taxPercentage,
                         'receipt_header' => $outlet->receipt_header,
@@ -496,7 +766,8 @@ class PosController extends Controller
             Customer::where('business_id', $user->business_id)->findOrFail($validated['customer_id']);
         }
 
-        // Validate every held item belongs to an active product of this tenant
+        // Validate every held item belongs to an active product of this tenant and matches business focus mode
+        $focusMode = $user->business ? $user->business->resolvedFocusMode() : 'both';
         $requestedPids = collect($validated['items'])->pluck('product_id')->unique()->values();
         $productsById = Product::where('business_id', $user->business_id)
             ->where('is_active', true)
@@ -509,6 +780,14 @@ class PosController extends Controller
                 'status' => 'error',
                 'message' => 'Sebagian produk dalam keranjang tidak valid atau sudah diarsipkan.',
             ], 422);
+        }
+        foreach ($productsById as $pHold) {
+            if (($focusMode === 'product' && $pHold->isService()) || ($focusMode === 'service' && !$pHold->isService())) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "Item '{$pHold->name}' tidak sesuai dengan Mode Fokus Bisnis saat ini.",
+                ], 422);
+            }
         }
 
         $estimatedTotal = 0;
@@ -640,7 +919,7 @@ class PosController extends Controller
 
         $query = Transaction::where('business_id', $user->business_id)
             ->where('payment_status', '!=', 'held')
-            ->with(['items', 'payment', 'customer', 'cashier', 'outlet'])
+            ->with(['items.performer:id,name,job_title', 'payment', 'payments', 'customer', 'cashier', 'outlet'])
             ->latest();
 
         if ($outlet) {
@@ -693,7 +972,7 @@ class PosController extends Controller
     {
         $user = $request->user();
         $transaction = Transaction::where('business_id', $user->business_id)
-            ->with(['items', 'payment', 'customer', 'outlet', 'cashier'])
+            ->with(['items.performer:id,name,job_title', 'payment', 'payments', 'customer', 'outlet', 'cashier'])
             ->findOrFail($id);
 
         if ($user->role === 'cashier' && (!$user->outlet_id || (int) $transaction->outlet_id !== (int) $user->outlet_id)) {
@@ -740,7 +1019,7 @@ class PosController extends Controller
 
         return DB::transaction(function () use ($user, $id, $validated, $request) {
             $transaction = Transaction::where('business_id', $user->business_id)
-                ->with(['items', 'payment', 'outlet'])
+                ->with(['items', 'payment', 'payments', 'outlet'])
                 ->lockForUpdate()
                 ->findOrFail($id);
 
@@ -776,8 +1055,14 @@ class PosController extends Controller
                 ], 422);
             }
 
-            // Lock all affected inventory rows in deterministic product ID order before restoring
-            $voidPids = $transaction->items->pluck('product_id')->unique()->map(fn ($pid) => (int) $pid)->sort()->values();
+            // Lock all affected finished-product inventory and raw-ingredient inventory rows in deterministic ID order before restoring
+            $voidPids = $transaction->items
+                ->filter(fn ($it) => ($it->item_type ?? 'product') !== 'service' && empty($it->recipe_snapshot))
+                ->pluck('product_id')
+                ->unique()
+                ->map(fn ($pid) => (int) $pid)
+                ->sort()
+                ->values();
             $lockedVoidInventories = [];
             foreach ($voidPids as $pid) {
                 $lockedVoidInventories[$pid] = Inventory::where('outlet_id', $transaction->outlet_id)
@@ -786,8 +1071,54 @@ class PosController extends Controller
                     ->first();
             }
 
-            // Restore Stock atomically via shared locked instances
+            $voidIids = $transaction->items
+                ->flatMap(fn ($it) => is_array($it->recipe_snapshot) ? collect($it->recipe_snapshot)->pluck('ingredient_id') : collect())
+                ->unique()
+                ->map(fn ($iid) => (int) $iid)
+                ->sort()
+                ->values();
+            $lockedVoidIngredients = [];
+            foreach ($voidIids as $iid) {
+                $lockedVoidIngredients[$iid] = IngredientInventory::where('outlet_id', $transaction->outlet_id)
+                    ->where('ingredient_id', $iid)
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            // Restore Stock atomically via shared locked instances (skip services; restore recipe ingredients via snapshot)
             foreach ($transaction->items as $item) {
+                if (($item->item_type ?? 'product') === 'service') {
+                    continue;
+                }
+
+                if (!empty($item->recipe_snapshot) && is_array($item->recipe_snapshot)) {
+                    foreach ($item->recipe_snapshot as $snap) {
+                        $iid = (int) ($snap['ingredient_id'] ?? 0);
+                        $restoreQty = round((float) ($snap['quantity_deducted'] ?? 0), 3);
+                        $ingInv = $lockedVoidIngredients[$iid] ?? null;
+                        if ($ingInv && $restoreQty > 0) {
+                            $beforeIng = round((float) $ingInv->stock_quantity, 3);
+                            $afterIng = round($beforeIng + $restoreQty, 3);
+                            $ingInv->update(['stock_quantity' => $afterIng]);
+
+                            IngredientMovement::create([
+                                'business_id' => $user->business_id,
+                                'outlet_id' => $transaction->outlet_id,
+                                'ingredient_id' => $iid,
+                                'type' => 'void',
+                                'quantity_before' => $beforeIng,
+                                'quantity_change' => $restoreQty,
+                                'quantity_after' => $afterIng,
+                                'reason' => "Void Resep #{$transaction->invoice_number}: {$validated['reason']}",
+                                'user_id' => $user->id,
+                                'reference_type' => 'Transaction',
+                                'reference_id' => $transaction->id,
+                            ]);
+                        }
+                    }
+                    continue;
+                }
+
                 $inv = $lockedVoidInventories[(int) $item->product_id] ?? null;
 
                 if ($inv) {
@@ -811,8 +1142,28 @@ class PosController extends Controller
                 }
             }
 
-            // Reconcile shift cash/non-cash drawer atomically with row lock
-            if ($transaction->payment) {
+            // Reconcile shift cash/non-cash drawer atomically with row lock (handles split/credit payments)
+            $voidCashTotal = 0.0;
+            $voidNonCashTotal = 0.0;
+            if ($transaction->payments && $transaction->payments->isNotEmpty()) {
+                foreach ($transaction->payments as $pmRow) {
+                    $netAmt = max(0.0, (float) $pmRow->amount_paid - (float) ($pmRow->change_amount ?? 0));
+                    if ($pmRow->payment_method === 'cash') {
+                        $voidCashTotal += $netAmt;
+                    } else {
+                        $voidNonCashTotal += $netAmt;
+                    }
+                }
+            } elseif ($transaction->payment) {
+                $paidAmt = $transaction->paid_total > 0 ? (float) $transaction->paid_total : (float) $transaction->total_amount;
+                if ($transaction->payment->payment_method === 'cash') {
+                    $voidCashTotal = $paidAmt;
+                } else {
+                    $voidNonCashTotal = $paidAmt;
+                }
+            }
+
+            if ($voidCashTotal > 0 || $voidNonCashTotal > 0) {
                 $reconciledShift = null;
                 if ($transaction->shift_id) {
                     $reconciledShift = CashierShift::where('id', $transaction->shift_id)
@@ -822,13 +1173,13 @@ class PosController extends Controller
                 }
 
                 if ($reconciledShift) {
-                    if ($transaction->payment->payment_method === 'cash') {
-                        $reconciledShift->decrement('cash_sales_total', $transaction->total_amount);
-                    } else {
-                        $reconciledShift->decrement('non_cash_sales_total', $transaction->total_amount);
+                    if ($voidCashTotal > 0) {
+                        $reconciledShift->decrement('cash_sales_total', $voidCashTotal);
                     }
-                } elseif ($transaction->payment->payment_method === 'cash') {
-                    // Cash refund of an older/closed-shift sale must deduct from the cashier's currently active cash drawer at this outlet
+                    if ($voidNonCashTotal > 0) {
+                        $reconciledShift->decrement('non_cash_sales_total', $voidNonCashTotal);
+                    }
+                } elseif ($voidCashTotal > 0) {
                     $currentOpenShift = CashierShift::where('outlet_id', $transaction->outlet_id)
                         ->where('user_id', $user->id)
                         ->where('status', 'open')
@@ -836,12 +1187,15 @@ class PosController extends Controller
                         ->lockForUpdate()
                         ->first();
                     if ($currentOpenShift) {
-                        $currentOpenShift->decrement('cash_sales_total', $transaction->total_amount);
+                        $currentOpenShift->decrement('cash_sales_total', $voidCashTotal);
                     }
                 }
             }
 
-            $transaction->update(['payment_status' => 'voided']);
+            $transaction->update([
+                'payment_status' => 'voided',
+                'due_amount' => 0,
+            ]);
 
             ActivityLog::record(
                 $user->business_id,
