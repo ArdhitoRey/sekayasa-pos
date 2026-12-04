@@ -22,6 +22,10 @@ class User extends Authenticatable
         'phone',
         'nik',
         'job_title',
+        'province',
+        'city',
+        'postal_code',
+        'address',
         'service_commission_rate',
         'password',
         'role', // superadmin, owner, admin, cashier

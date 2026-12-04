@@ -2506,7 +2506,7 @@
                                 </button>
                                 <div x-show="openDropdown === 'consultBizType'" x-transition class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-40 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                                     <template x-for="opt in businessTypeOptions" :key="'cbiz-' + opt">
-                                        <button type="button" @click="consultForm.business_type = opt; openDropdown = null"
+                                        <button type="button" @click="consultForm.business_type = opt; consultTouchedSector = true; openDropdown = null"
                                             class="w-full px-3 py-2 text-left flex items-center justify-between hover:bg-slate-50"
                                             :class="consultForm.business_type === opt ? 'bg-emerald-50/70 font-semibold text-[#0D7A5F]' : 'text-[#0D2620]'">
                                             <span x-text="opt"></span>
@@ -2524,7 +2524,7 @@
                                 </button>
                                 <div x-show="openDropdown === 'consultScale'" x-transition class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-40 py-1">
                                     <template x-for="opt in scaleOptions" :key="'cscl-' + opt.value">
-                                        <button type="button" @click="consultForm.scale = opt.value; openDropdown = null"
+                                        <button type="button" @click="consultForm.scale = opt.value; consultTouchedScale = true; openDropdown = null"
                                             class="w-full px-3 py-2 text-left flex items-center justify-between hover:bg-slate-50"
                                             :class="consultForm.scale === opt.value ? 'bg-emerald-50/70 font-semibold text-[#0D7A5F]' : 'text-[#0D2620]'">
                                             <span x-text="opt.label"></span>
@@ -4977,7 +4977,8 @@ function dashboardApp() {
         businessTypeOptions: [
             'F&B / Restoran / Kafe',
             'Retail / Minimarket / Grosir',
-            'Apotek / Klinik / Farmasi',
+            'Apotek / Klinik / Kesehatan',
+            'Fashion / Butik',
             'Jasa / Bengkel / Barbershop',
             'Distribusi / Multi-Gudang',
             'Lainnya',
@@ -4990,6 +4991,8 @@ function dashboardApp() {
         consultTimeSlots: ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'],
         minConsultDate: localDateOffsetDash(3),
         maxConsultDate: localDateOffsetDash(90),
+        consultTouchedSector: false,
+        consultTouchedScale: false,
         consultForm: {
             business_type: 'F&B / Restoran / Kafe',
             business_type_other: '',
@@ -6304,6 +6307,36 @@ function dashboardApp() {
                     ...this.defaultFeatureSettings(),
                     ...(this.business.feature_settings || {}),
                 };
+                this.syncConsultDefaultsFromBusiness();
+            }
+        },
+        syncConsultDefaultsFromBusiness() {
+            if (!this.business) return;
+            if (!this.consultTouchedSector && this.business.business_category) {
+                const rawCat = String(this.business.business_category).trim();
+                const aliasMap = {
+                    'Apotek / Klinik / Farmasi': 'Apotek / Klinik / Kesehatan',
+                    'Apotek / Kesehatan': 'Apotek / Klinik / Kesehatan',
+                    'Apotek / Klinik': 'Apotek / Klinik / Kesehatan',
+                    'Retail / Toko / Grosir': 'Retail / Minimarket / Grosir',
+                };
+                const mapped = aliasMap[rawCat] || rawCat;
+                if (/^lainnya\s*:/i.test(mapped)) {
+                    this.consultForm.business_type = 'Lainnya';
+                    this.consultForm.business_type_other = mapped.replace(/^lainnya\s*:\s*/i, '').trim();
+                } else if (this.businessTypeOptions.includes(mapped)) {
+                    this.consultForm.business_type = mapped;
+                    this.consultForm.business_type_other = '';
+                } else if (mapped) {
+                    this.consultForm.business_type = 'Lainnya';
+                    this.consultForm.business_type_other = mapped;
+                }
+            }
+            if (!this.consultTouchedScale && this.business.outlet_count_estimate) {
+                const rawScale = String(this.business.outlet_count_estimate).trim().replace('–', '-');
+                if (this.scaleOptions.some((o) => o.value === rawScale)) {
+                    this.consultForm.scale = rawScale;
+                }
             }
         },
         setTab(t) {
@@ -7221,7 +7254,9 @@ function dashboardApp() {
                         window.open(waUrl, '_blank', 'noopener');
                     }
                     this.consultForm.template_gap_notes = '';
-                    this.consultForm.business_type_other = '';
+                    this.consultTouchedSector = false;
+                    this.consultTouchedScale = false;
+                    this.syncConsultDefaultsFromBusiness();
                     await this.loadClientPortalData();
                     const ask = await Swal.fire({
                         icon: 'success',

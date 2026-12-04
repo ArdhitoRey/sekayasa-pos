@@ -2561,4 +2561,80 @@ class ClientAccountFlowTest extends TestCase
         $hargaHtml = $this->get('/harga')->assertStatus(200)->getContent();
         $this->assertStringContainsString(urlencode('/dashboard?tab=billing&plan='), $hargaHtml);
     }
+
+    public function test_four_step_registration_personal_vs_company_address_and_consult_sync(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $email = 'raka@distrojatim.id';
+        $otp = $this->verifyEmailFor($email, 'Raka Pratama');
+
+        $regRes = $this->postJson('/api/register', [
+            'owner_name' => 'Raka Pratama',
+            'nik' => '3578010101900099',
+            'job_title' => 'Pemilik Usaha (Owner)',
+            'phone' => '081355667788',
+            'email' => $email,
+            'verification_code' => $otp,
+            'user_province' => 'Jawa Timur',
+            'user_city' => 'Kabupaten Sidoarjo',
+            'user_postal_code' => '61256',
+            'user_address' => 'Perum Pondok Tjandra Blok C-12',
+            'legal_type' => 'CV',
+            'business_name' => 'CV Distro Jatim',
+            'business_category' => 'Fashion / Butik',
+            'outlet_count_estimate' => '2-5 Cabang',
+            'province' => 'Jawa Timur',
+            'city' => 'Kota Surabaya',
+            'postal_code' => '60281',
+            'address' => 'Jl. Raya Darmo No. 88',
+            'outlet_name' => 'Outlet Pusat Darmo',
+            'outlet_code' => 'SBY-01',
+            'outlet_address' => 'Jl. Tunjungan No. 10, Surabaya',
+            'timezone' => 'Asia/Jakarta',
+            'tax_percentage' => 11,
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertStatus(201);
+
+        $token = $regRes->json('data.token');
+        $user = User::where('email', $email)->firstOrFail();
+        $business = Business::findOrFail($user->business_id);
+        $outlet = Outlet::findOrFail($user->outlet_id);
+
+        $this->assertSame('Jawa Timur', $user->province);
+        $this->assertSame('Kabupaten Sidoarjo', $user->city);
+        $this->assertSame('61256', $user->postal_code);
+        $this->assertSame('Perum Pondok Tjandra Blok C-12', $user->address);
+
+        $this->assertSame('Jawa Timur', $business->province);
+        $this->assertSame('Kota Surabaya', $business->city);
+        $this->assertSame('Jl. Raya Darmo No. 88', $business->address);
+        $this->assertSame('Fashion / Butik', $business->business_category);
+        $this->assertSame('2-5 Cabang', $business->outlet_count_estimate);
+
+        $this->assertSame('Jl. Tunjungan No. 10, Surabaya', $outlet->address);
+
+        $meRes = $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/me')
+            ->assertStatus(200);
+        $this->assertSame('Fashion / Butik', $meRes->json('data.business.business_category'));
+        $this->assertSame('2-5 Cabang', $meRes->json('data.business.outlet_count_estimate'));
+
+        $loginHtml = $this->get('/login')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('/js/indonesia-regions.js', $loginHtml);
+        $this->assertStringContainsString('02 • Alamat Pribadi', $loginHtml);
+        $this->assertStringContainsString('03 • Perusahaan', $loginHtml);
+        $this->assertStringContainsString('04 • Outlet &amp; Akun', $loginHtml);
+        $this->assertStringContainsString('sameAsPersonalAddress', $loginHtml);
+
+        $dashHtml = $this->get('/dashboard')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('syncConsultDefaultsFromBusiness', $dashHtml);
+        $this->assertStringContainsString('Apotek / Klinik / Kesehatan', $dashHtml);
+
+        $contactHtml = $this->get('/contact')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('applyBusinessDefaults', $contactHtml);
+        $this->assertStringContainsString('Apotek / Klinik / Kesehatan', $contactHtml);
+        $this->assertStringContainsString('Distribusi / Multi-Gudang', $contactHtml);
+    }
 }

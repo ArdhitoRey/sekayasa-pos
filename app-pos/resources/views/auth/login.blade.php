@@ -49,7 +49,7 @@
                     Satu akun bisnis untuk kasir, kontrol stok cabang, dan konsultasi penambahan fitur.
                 </h1>
                 <p class="mt-3.5 text-sm leading-relaxed text-slate-300">
-                    Masuk ke akun terdaftar atau selesaikan pendaftaran bisnis baru dalam 3 langkah singkat untuk menyewa paket template maupun memesan sistem POS sesuai alur usaha Anda.
+                    Masuk ke akun terdaftar atau selesaikan pendaftaran bisnis baru dalam 4 langkah singkat untuk menyewa paket template maupun memesan sistem POS sesuai alur usaha Anda.
                 </p>
             </div>
 
@@ -224,7 +224,7 @@
                 <h2 class="text-2xl font-extrabold text-[#0D2620] tracking-tight"
                     x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru') : (isKasirAppMode ? 'Login Kasir Cabang' : (tab === 'login' ? 'Masuk ke Akun Tandha' : 'Daftarkan Bisnis Baru'))"></h2>
                 <p class="text-sm text-[#3D544E] mt-1"
-                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Masukkan email akun terdaftar Anda untuk menerima 6 digit kode verifikasi reset kata sandi.' : 'Masukkan 6 digit kode yang terkirim ke email Anda beserta kata sandi baru.') : (isKasirAppMode ? 'Masukkan email dan kata sandi akun Kasir Anda untuk membuka terminal penjualan.' : (tab === 'login' ? 'Masukkan email dan kata sandi akun Anda untuk masuk ke portal klien, kasir, atau dashboard.' : 'Lengkapi identitas PIC, profil perusahaan, dan pengaturan awal outlet pertama Anda.'))"></p>
+                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Masukkan email akun terdaftar Anda untuk menerima 6 digit kode verifikasi reset kata sandi.' : 'Masukkan 6 digit kode yang terkirim ke email Anda beserta kata sandi baru.') : (isKasirAppMode ? 'Masukkan email dan kata sandi akun Kasir Anda untuk membuka terminal penjualan.' : (tab === 'login' ? 'Masukkan email dan kata sandi akun Anda untuk masuk ke portal klien, kasir, atau dashboard.' : 'Lengkapi identitas PIC, alamat pribadi, profil &amp; alamat perusahaan, serta pengaturan awal outlet utama Anda.'))"></p>
 
                 <div x-show="!isKasirAppMode && tab !== 'forgot'" class="mt-5 p-1 bg-[#F3EFE6] border border-[#E5E0D5] rounded-xl grid grid-cols-2 gap-1">
                     <button type="button" @click="tab = 'login'"
@@ -421,7 +421,7 @@
             </div>
 
             <!-- =================================================================
-                 TAB 2: 3-STEP DETAILED REGISTRATION (1 USER = 1 ACCOUNT)
+                 TAB 2: 4-STEP DETAILED REGISTRATION (1 USER = 1 ACCOUNT)
                  ================================================================= -->
             <div x-show="tab === 'register' && alreadyLoggedIn" x-cloak class="p-6 bg-[#F7FAF9] border border-[#E5E0D5] rounded-xl space-y-3 text-xs text-[#3D544E]">
                 <div class="font-bold text-sm text-[#0D2620] flex items-center gap-2">
@@ -438,14 +438,14 @@
                 </div>
             </div>
 
-            <form x-show="tab === 'register' && !alreadyLoggedIn" @submit.prevent="submitRegister()" class="space-y-5" x-cloak>
+            <form x-show="tab === 'register' && !alreadyLoggedIn" @submit.prevent="submitRegister()" class="space-y-5 pb-24 sm:pb-28" x-cloak>
                 <!-- Google OAuth Status or Option -->
                 <div x-show="googlePendingToken" class="p-3.5 bg-[#E6F4EF] border border-[#0D7A5F]/30 rounded-xl flex items-start justify-between gap-3 text-xs text-[#0D2620]" x-cloak>
                     <div class="flex items-start gap-2.5">
                         <img x-show="googleAvatar" :src="googleAvatar" alt="Google Avatar" class="w-8 h-8 rounded-full border border-[#0D7A5F]/30 object-cover shrink-0">
                         <div>
                             <div class="font-bold text-[#0D7A5F]">Akun Google Terverifikasi</div>
-                            <div class="text-[11px] text-[#3D544E] mt-0.5">Email <b x-text="regData.email"></b> sudah terverifikasi lewat Google. Anda tetap wajib melengkapi seluruh data identitas PIC, profil perusahaan, dan outlet di bawah ini.</div>
+                            <div class="text-[11px] text-[#3D544E] mt-0.5">Email <b x-text="regData.email"></b> sudah terverifikasi lewat Google. Anda tetap wajib melengkapi seluruh data identitas PIC, alamat pribadi, profil perusahaan, dan outlet utama di bawah ini.</div>
                         </div>
                     </div>
                     <button type="button" @click="clearGooglePending()" class="text-[11px] font-semibold text-rose-700 hover:underline shrink-0">Batal</button>
@@ -464,19 +464,23 @@
                     </a>
                 </div>
 
-                <!-- Stepper -->
-                <div class="grid grid-cols-3 gap-2 pb-4 border-b border-[#E5E0D5]">
+                <!-- Stepper (4 Langkah) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-4 border-b border-[#E5E0D5]">
                     <button type="button" @click="goToRegStep(1)" class="text-left">
                         <div class="h-1.5 rounded-full mb-1.5 transition" :class="regStep >= 1 ? 'bg-[#0D7A5F]' : 'bg-slate-200'"></div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider" :class="regStep === 1 ? 'text-[#0D7A5F]' : 'text-slate-300'">Identitas PIC</span>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider truncate" :class="regStep === 1 ? 'text-[#0D7A5F]' : 'text-slate-400'">01 • Identitas PIC</span>
                     </button>
                     <button type="button" @click="goToRegStep(2)" class="text-left">
                         <div class="h-1.5 rounded-full mb-1.5 transition" :class="regStep >= 2 ? 'bg-[#0D7A5F]' : 'bg-slate-200'"></div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider" :class="regStep === 2 ? 'text-[#0D7A5F]' : 'text-slate-300'">02 • Profil Usaha</span>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider truncate" :class="regStep === 2 ? 'text-[#0D7A5F]' : 'text-slate-400'">02 • Alamat Pribadi</span>
                     </button>
                     <button type="button" @click="goToRegStep(3)" class="text-left">
                         <div class="h-1.5 rounded-full mb-1.5 transition" :class="regStep >= 3 ? 'bg-[#0D7A5F]' : 'bg-slate-200'"></div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider" :class="regStep === 3 ? 'text-[#0D7A5F]' : 'text-slate-300'">03 • Outlet &amp; Akun</span>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider truncate" :class="regStep === 3 ? 'text-[#0D7A5F]' : 'text-slate-400'">03 • Perusahaan</span>
+                    </button>
+                    <button type="button" @click="goToRegStep(4)" class="text-left">
+                        <div class="h-1.5 rounded-full mb-1.5 transition" :class="regStep >= 4 ? 'bg-[#0D7A5F]' : 'bg-slate-200'"></div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider truncate" :class="regStep === 4 ? 'text-[#0D7A5F]' : 'text-slate-400'">04 • Outlet &amp; Akun</span>
                     </button>
                 </div>
 
@@ -565,16 +569,100 @@
                     </div>
 
                     <button type="button" @click="goToRegStep(2)" class="w-full py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
-                        <span>Lanjut ke Profil Perusahaan</span>
+                        <span>Lanjut ke Alamat Pribadi</span>
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
                 </div>
 
-                <!-- STEP 2 -->
+                <!-- STEP 2: ALAMAT PRIBADI -->
                 <div x-show="regStep === 2" class="space-y-4" x-cloak>
                     <div>
-                        <div class="text-sm font-bold text-[#0D2620]">Profil Perusahaan &amp; Lokasi Usaha</div>
-                        <div class="text-xs text-[#647C76]">Menentukan identitas entitas usaha, legalitas opsional, serta alamat resmi outlet Anda.</div>
+                        <div class="text-sm font-bold text-[#0D2620]">Alamat Pribadi Penanggung Jawab (PIC)</div>
+                        <div class="text-xs text-[#647C76]">Pilih provinsi dan kota/kabupaten tempat tinggal pribadi Anda dari daftar wilayah yang sudah tersedia.</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="relative" @click.outside="if (openRegDropdown === 'user_province') openRegDropdown = null">
+                            <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Provinsi <span class="text-[#0D7A5F]">*</span></label>
+                            <button type="button" @click="toggleRegDropdown('user_province', $event)"
+                                class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] rounded-xl text-sm flex items-center justify-between gap-2 transition focus:outline-none text-left"
+                                :class="regData.user_province ? 'text-[#0D2620]' : 'text-slate-400'">
+                                <span class="truncate" x-text="regData.user_province || 'Pilih Provinsi'"></span>
+                                <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'user_province' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div x-show="openRegDropdown === 'user_province'" x-transition
+                                class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 overflow-hidden">
+                                <div class="p-2 border-b border-slate-100 bg-slate-50">
+                                    <input type="text" x-model="provinceSearchPersonal" placeholder="Cari provinsi (mis. Jawa Timur)..."
+                                        class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                                </div>
+                                <div class="py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                    <template x-for="prov in filteredPersonalProvinces" :key="'up-' + prov">
+                                        <button type="button" @click="selectPersonalProvince(prov)"
+                                            class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
+                                            :class="regData.user_province === prov ? 'font-bold text-[#0D7A5F] bg-[#E6F4EF]/50' : 'text-[#0D2620]'">
+                                            <span class="truncate" x-text="prov"></span>
+                                            <span x-show="regData.user_province === prov" class="text-[#0D7A5F] shrink-0">✓</span>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredPersonalProvinces.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">Provinsi tidak ditemukan</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative" @click.outside="if (openRegDropdown === 'user_city') openRegDropdown = null">
+                            <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kota / Kab. <span class="text-[#0D7A5F]">*</span></label>
+                            <button type="button" @click="if (regData.user_province) toggleRegDropdown('user_city', $event)" :disabled="!regData.user_province"
+                                class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] disabled:bg-slate-50 disabled:cursor-not-allowed rounded-xl text-sm flex items-center justify-between gap-2 transition focus:outline-none text-left"
+                                :class="regData.user_city ? 'text-[#0D2620]' : 'text-slate-400'">
+                                <span class="truncate" x-text="regData.user_city || (regData.user_province ? 'Pilih Kota/Kab.' : 'Pilih provinsi dulu')"></span>
+                                <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'user_city' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div x-show="openRegDropdown === 'user_city'" x-transition
+                                class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 overflow-hidden">
+                                <div class="p-2 border-b border-slate-100 bg-slate-50">
+                                    <input type="text" x-model="citySearchPersonal" placeholder="Cari kota / kabupaten..."
+                                        class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                                </div>
+                                <div class="py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                    <template x-for="ct in filteredPersonalCities" :key="'uc-' + ct">
+                                        <button type="button" @click="selectPersonalCity(ct)"
+                                            class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
+                                            :class="regData.user_city === ct ? 'font-bold text-[#0D7A5F] bg-[#E6F4EF]/50' : 'text-[#0D2620]'">
+                                            <span class="truncate" x-text="ct"></span>
+                                            <span x-show="regData.user_city === ct" class="text-[#0D7A5F] shrink-0">✓</span>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredPersonalCities.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">Kota/kabupaten tidak ditemukan</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="reg-user-postal" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kode Pos</label>
+                            <input id="reg-user-postal" type="text" maxlength="10" x-model="regData.user_postal_code" @input="if (sameAsPersonalAddress) syncCompanyFromPersonal()" placeholder="60281" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reg-user-address" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Alamat Lengkap Pribadi <span class="text-[#0D7A5F]">*</span></label>
+                        <input id="reg-user-address" type="text" x-model="regData.user_address" @input="if (sameAsPersonalAddress) syncCompanyFromPersonal()" :required="tab === 'register' && regStep === 2" placeholder="Jl. Kendangsari No. 18, RT 02 / RW 04" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                    </div>
+
+                    <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
+                        <button type="button" @click="goToRegStep(1)" class="py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(3)" class="py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                            <span>Lanjut ke Profil &amp; Alamat Perusahaan</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: PROFIL & ALAMAT PERUSAHAAN -->
+                <div x-show="regStep === 3" class="space-y-4" x-cloak>
+                    <div>
+                        <div class="text-sm font-bold text-[#0D2620]">Profil &amp; Alamat Perusahaan</div>
+                        <div class="text-xs text-[#647C76]">Menentukan identitas badan usaha, bidang usaha (disinkronkan ke fitur konsultasi), legalitas opsional, dan alamat resmi perusahaan.</div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -598,7 +686,7 @@
                         </div>
                         <div class="sm:col-span-2">
                             <label for="reg-business" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Nama Perusahaan / Merek <span class="text-[#0D7A5F]">*</span></label>
-                            <input id="reg-business" type="text" x-model="regData.business_name" :required="tab === 'register' && regStep === 2" placeholder="Kopi Nusantara Sejahtera" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                            <input id="reg-business" type="text" x-model="regData.business_name" :required="tab === 'register' && regStep === 3" placeholder="Kopi Nusantara Sejahtera" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                     </div>
 
@@ -647,71 +735,145 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="reg-nib" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">NIB <span class="text-[11px] font-normal text-slate-300">(Opsional)</span></label>
+                            <label for="reg-nib" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">NIB <span class="text-[11px] font-normal text-slate-400">(Opsional)</span></label>
                             <input id="reg-nib" type="text" x-model="regData.nib" placeholder="Nomor Induk Berusaha" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                         <div>
-                            <label for="reg-npwp" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">NPWP <span class="text-[11px] font-normal text-slate-300">(Opsional)</span></label>
+                            <label for="reg-npwp" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">NPWP <span class="text-[11px] font-normal text-slate-400">(Opsional)</span></label>
                             <input id="reg-npwp" type="text" x-model="regData.npwp" placeholder="09.xxx.xxx.x-xxx.000" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                            <label for="reg-province" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Provinsi <span class="text-[#0D7A5F]">*</span></label>
-                            <input id="reg-province" type="text" x-model="regData.province" :required="tab === 'register' && regStep === 2" placeholder="Jawa Timur" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                    <div class="pt-3 border-t border-[#E5E0D5] space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#3D544E]">Alamat Perusahaan</span>
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-[#0D7A5F] cursor-pointer select-none">
+                                <input type="checkbox" :checked="sameAsPersonalAddress" @change="toggleSameAsPersonal()" class="accent-[#0D7A5F] rounded">
+                                <span>Samakan dengan alamat pribadi</span>
+                            </label>
                         </div>
-                        <div>
-                            <label for="reg-city" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kota / Kab. <span class="text-[#0D7A5F]">*</span></label>
-                            <input id="reg-city" type="text" x-model="regData.city" :required="tab === 'register' && regStep === 2" placeholder="Kota Surabaya" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
-                        </div>
-                        <div>
-                            <label for="reg-postal" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kode Pos</label>
-                            <input id="reg-postal" type="text" maxlength="10" x-model="regData.postal_code" placeholder="60281" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
-                        </div>
-                    </div>
 
-                    <div>
-                        <label for="reg-address" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Alamat Lengkap Usaha <span class="text-[#0D7A5F]">*</span></label>
-                        <input id="reg-address" type="text" x-model="regData.address" :required="tab === 'register' && regStep === 2" placeholder="Jl. Raya Darmo No. 12, Wonokromo" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="relative" @click.outside="if (openRegDropdown === 'province') openRegDropdown = null">
+                                <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Provinsi <span class="text-[#0D7A5F]">*</span></label>
+                                <button type="button" @click="toggleRegDropdown('province', $event)"
+                                    class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] rounded-xl text-sm flex items-center justify-between gap-2 transition focus:outline-none text-left"
+                                    :class="regData.province ? 'text-[#0D2620]' : 'text-slate-400'">
+                                    <span class="truncate" x-text="regData.province || 'Pilih Provinsi'"></span>
+                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'province' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div x-show="openRegDropdown === 'province'" x-transition
+                                    class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 overflow-hidden">
+                                    <div class="p-2 border-b border-slate-100 bg-slate-50">
+                                        <input type="text" x-model="provinceSearchCompany" placeholder="Cari provinsi (mis. Jawa Timur)..."
+                                            class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                                    </div>
+                                    <div class="py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                        <template x-for="prov in filteredCompanyProvinces" :key="'cp-' + prov">
+                                            <button type="button" @click="selectCompanyProvince(prov)"
+                                                class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
+                                                :class="regData.province === prov ? 'font-bold text-[#0D7A5F] bg-[#E6F4EF]/50' : 'text-[#0D2620]'">
+                                                <span class="truncate" x-text="prov"></span>
+                                                <span x-show="regData.province === prov" class="text-[#0D7A5F] shrink-0">✓</span>
+                                            </button>
+                                        </template>
+                                        <div x-show="filteredCompanyProvinces.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">Provinsi tidak ditemukan</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="relative" @click.outside="if (openRegDropdown === 'city') openRegDropdown = null">
+                                <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kota / Kab. <span class="text-[#0D7A5F]">*</span></label>
+                                <button type="button" @click="if (regData.province) toggleRegDropdown('city', $event)" :disabled="!regData.province"
+                                    class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] disabled:bg-slate-50 disabled:cursor-not-allowed rounded-xl text-sm flex items-center justify-between gap-2 transition focus:outline-none text-left"
+                                    :class="regData.city ? 'text-[#0D2620]' : 'text-slate-400'">
+                                    <span class="truncate" x-text="regData.city || (regData.province ? 'Pilih Kota/Kab.' : 'Pilih provinsi dulu')"></span>
+                                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'city' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                                <div x-show="openRegDropdown === 'city'" x-transition
+                                    class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 overflow-hidden">
+                                    <div class="p-2 border-b border-slate-100 bg-slate-50">
+                                        <input type="text" x-model="citySearchCompany" placeholder="Cari kota / kabupaten..."
+                                            class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                                    </div>
+                                    <div class="py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                        <template x-for="ct in filteredCompanyCities" :key="'cc-' + ct">
+                                            <button type="button" @click="selectCompanyCity(ct)"
+                                                class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
+                                                :class="regData.city === ct ? 'font-bold text-[#0D7A5F] bg-[#E6F4EF]/50' : 'text-[#0D2620]'">
+                                                <span class="truncate" x-text="ct"></span>
+                                                <span x-show="regData.city === ct" class="text-[#0D7A5F] shrink-0">✓</span>
+                                            </button>
+                                        </template>
+                                        <div x-show="filteredCompanyCities.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">Kota/kabupaten tidak ditemukan</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="reg-postal" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kode Pos</label>
+                                <input id="reg-postal" type="text" maxlength="10" x-model="regData.postal_code" @input="sameAsPersonalAddress = false" placeholder="60281" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="reg-address" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Alamat Lengkap Perusahaan <span class="text-[#0D7A5F]">*</span></label>
+                            <input id="reg-address" type="text" x-model="regData.address" @input="sameAsPersonalAddress = false" :required="tab === 'register' && regStep === 3" placeholder="Jl. Raya Darmo No. 12, Wonokromo" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
-                        <button type="button" @click="regStep = 1" class="py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
-                        <button type="button" @click="goToRegStep(3)" class="py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <button type="button" @click="goToRegStep(2)" class="py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(4)" class="py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
                             <span>Lanjut ke Outlet &amp; Keamanan</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- STEP 3 -->
-                <div x-show="regStep === 3" class="space-y-4" x-cloak>
+                <!-- STEP 4: OUTLET UTAMA & KEAMANAN AKUN -->
+                <div x-show="regStep === 4" class="space-y-4" x-cloak>
                     <div>
-                        <div class="text-sm font-bold text-[#0D2620]">Outlet Pertama, Pajak POS &amp; Kata Sandi</div>
-                        <div class="text-xs text-[#647C76]">Menyiapkan outlet utama dan kredensial keamanan akun Anda.</div>
+                        <div class="text-sm font-bold text-[#0D2620]">Outlet Utama, Pajak POS &amp; Kata Sandi</div>
+                        <div class="text-xs text-[#647C76]">Menyiapkan outlet utama Anda beserta kata sandi untuk masuk ke Dashboard.</div>
+                    </div>
+
+                    <div class="p-3 bg-[#E6F4EF]/75 border border-[#0D7A5F]/20 rounded-xl text-[11px] leading-relaxed text-[#0D2620] flex items-start gap-2.5">
+                        <i data-lucide="store" class="w-4 h-4 text-[#0D7A5F] shrink-0 mt-0.5"></i>
+                        <span>Pendaftaran awal menyiapkan <b>1 Outlet Utama</b>. Jika memiliki lebih dari satu cabang, Anda dapat menambahkannya langsung di menu <b>Outlet &amp; Profil</b> setelah mengaktifkan paket langganan (Business maksimal 3 cabang, Pro Enterprise maksimal 10 cabang).</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
-                            <label for="reg-outlet" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Nama Outlet Pertama <span class="text-[#0D7A5F]">*</span></label>
-                            <input id="reg-outlet" type="text" x-model="regData.outlet_name" :required="tab === 'register' && regStep === 3" placeholder="Outlet Pusat Surabaya" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
+                            <label for="reg-outlet" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Nama Outlet Utama <span class="text-[#0D7A5F]">*</span></label>
+                            <input id="reg-outlet" type="text" x-model="regData.outlet_name" :required="tab === 'register' && regStep === 4" placeholder="Outlet Pusat Surabaya" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                         <div>
                             <label for="reg-outlet-code" class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Kode Outlet</label>
-                            <input id="reg-outlet-code" type="text" maxlength="20" x-model="regData.outlet_code" placeholder="SBY-01" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums uppercase text-[#0D2620] focus:outline-none focus:border-[#0D7A5F]">
+                            <input id="reg-outlet-code" type="text" maxlength="20" x-model="regData.outlet_code" placeholder="OUT-01" class="w-full py-2.5 px-3 bg-white border border-[#D1C9B8] rounded-xl text-sm tabular-nums uppercase text-[#0D2620] focus:outline-none focus:border-[#0D7A5F]">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#3D544E] cursor-pointer select-none">
+                            <input type="checkbox" x-model="customOutletAddress" class="accent-[#0D7A5F] rounded">
+                            <span>Lokasi outlet utama berbeda dari alamat perusahaan</span>
+                        </label>
+                        <div x-show="customOutletAddress" x-cloak class="mt-2">
+                            <input type="text" x-model="regData.outlet_address" placeholder="Alamat lengkap lokasi outlet utama" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] placeholder-slate-400 focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="relative" @click.outside="if (openRegDropdown === 'timezone') openRegDropdown = null">
                             <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Zona Waktu <span class="text-[#0D7A5F]">*</span></label>
-                            <button type="button" @click="toggleRegDropdown('timezone')"
+                            <button type="button" @click="toggleRegDropdown('timezone', $event)"
                                 class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] rounded-xl text-sm text-[#0D2620] flex items-center justify-between gap-2 transition focus:outline-none">
                                 <span class="truncate" x-text="selectedTimezoneLabel"></span>
                                 <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'timezone' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
-                            <div x-show="openRegDropdown === 'timezone'" x-transition class="absolute left-0 right-0 mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-lg z-40 py-1 max-h-52 overflow-y-auto custom-scrollbar">
+                            <div x-show="openRegDropdown === 'timezone'" x-transition
+                                class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 py-1 max-h-52 overflow-y-auto custom-scrollbar">
                                 <template x-for="opt in timezoneOptions" :key="opt.value">
                                     <button type="button" @click="regData.timezone = opt.value; openRegDropdown = null"
                                         class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
@@ -724,12 +886,13 @@
                         </div>
                         <div class="relative" @click.outside="if (openRegDropdown === 'tax') openRegDropdown = null">
                             <label class="block text-[13px] font-semibold text-[#0D2620] mb-1.5">Pajak Default Struk <span class="text-[#0D7A5F]">*</span></label>
-                            <button type="button" @click="toggleRegDropdown('tax')"
+                            <button type="button" @click="toggleRegDropdown('tax', $event)"
                                 class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] hover:border-[#0D7A5F] rounded-xl text-sm text-[#0D2620] flex items-center justify-between gap-2 transition focus:outline-none">
                                 <span class="truncate" x-text="selectedTaxLabel"></span>
                                 <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform" :class="openRegDropdown === 'tax' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
-                            <div x-show="openRegDropdown === 'tax'" x-transition class="absolute left-0 right-0 mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-lg z-40 py-1 max-h-52 overflow-y-auto custom-scrollbar">
+                            <div x-show="openRegDropdown === 'tax'" x-transition
+                                class="absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#D1C9B8] rounded-xl shadow-xl z-50 py-1 max-h-52 overflow-y-auto custom-scrollbar">
                                 <template x-for="opt in taxOptions" :key="opt.value">
                                     <button type="button" @click="regData.tax_percentage = opt.value; openRegDropdown = null"
                                         class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-[#F7FAF9] transition"
@@ -749,7 +912,7 @@
                                 <span x-show="!googlePendingToken" class="text-[#0D7A5F]">*</span>
                             </label>
                             <div class="relative flex items-center bg-white border border-[#D1C9B8] rounded-xl focus-within:border-[#0D7A5F] focus-within:ring-4 focus-within:ring-[#0D7A5F]/10">
-                                <input id="reg-password" :type="showRegPassword ? 'text' : 'password'" x-model="regData.password" :required="tab === 'register' && regStep === 3 && !googlePendingToken" minlength="6" :placeholder="googlePendingToken ? 'Boleh kosong jika pakai Google' : 'Min. 6 karakter'" class="w-full py-2.5 pl-3.5 pr-9 bg-transparent text-sm text-[#0D2620] focus:outline-none">
+                                <input id="reg-password" :type="showRegPassword ? 'text' : 'password'" x-model="regData.password" :required="tab === 'register' && regStep === 4 && !googlePendingToken" minlength="6" :placeholder="googlePendingToken ? 'Boleh kosong jika pakai Google' : 'Min. 6 karakter'" class="w-full py-2.5 pl-3.5 pr-9 bg-transparent text-sm text-[#0D2620] focus:outline-none">
                                 <button type="button" @click="showRegPassword = !showRegPassword" class="pr-3 text-slate-300 hover:text-[#3D544E]">
                                     <i x-show="!showRegPassword" data-lucide="eye" class="w-4 h-4"></i>
                                     <i x-show="showRegPassword" data-lucide="eye-off" class="w-4 h-4" x-cloak></i>
@@ -761,12 +924,12 @@
                                 <span>Konfirmasi Sandi</span>
                                 <span x-show="!googlePendingToken || regData.password" class="text-[#0D7A5F]">*</span>
                             </label>
-                            <input id="reg-password-confirm" :type="showRegPassword ? 'text' : 'password'" x-model="regData.password_confirmation" :required="tab === 'register' && regStep === 3 && (!googlePendingToken || Boolean(regData.password))" minlength="6" placeholder="Ulangi kata sandi" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] focus:outline-none focus:border-[#0D7A5F]">
+                            <input id="reg-password-confirm" :type="showRegPassword ? 'text' : 'password'" x-model="regData.password_confirmation" :required="tab === 'register' && regStep === 4 && (!googlePendingToken || Boolean(regData.password))" minlength="6" placeholder="Ulangi kata sandi" class="w-full py-2.5 px-3.5 bg-white border border-[#D1C9B8] rounded-xl text-sm text-[#0D2620] focus:outline-none focus:border-[#0D7A5F]">
                         </div>
                     </div>
 
                     <label class="p-3.5 bg-[#F7FAF9] border border-[#E5E0D5] rounded-xl flex items-start gap-2.5 text-xs text-[#3D544E] cursor-pointer">
-                        <input type="checkbox" x-model="regData.agree_terms" :required="tab === 'register' && regStep === 3" class="mt-0.5 accent-[#0D7A5F]">
+                        <input type="checkbox" x-model="regData.agree_terms" :required="tab === 'register' && regStep === 4" class="mt-0.5 accent-[#0D7A5F]">
                         <span>Saya menyatakan data perusahaan &amp; PIC di atas benar, dan memahami bahwa <b>1 NIK, 1 email, dan 1 nomor WhatsApp</b> hanya berlaku untuk 1 akun bisnis.</span>
                     </label>
 
@@ -775,7 +938,7 @@
                     @endif
 
                     <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
-                        <button type="button" @click="regStep = 2" class="py-3.5 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(3)" class="py-3.5 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
                         <button type="submit" :disabled="loading" class="w-full py-3.5 px-5 bg-[#0D7A5F] hover:bg-[#095C47] text-white font-bold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50">
                             <span x-show="!loading" class="inline-flex items-center gap-2">
                                 <span>Selesaikan Pendaftaran Bisnis</span>
@@ -790,7 +953,7 @@
         </div>
 
         <!-- Bottom Link (Hidden in Kasir APK Mode so Cashier stays inside App) -->
-        <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto pt-5 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#647C76]">
+        <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto pt-5 pb-6 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#647C76]">
             <span>Tandha • Developed by SEKA GROUP</span>
             <a href="/contact" class="font-semibold text-[#0D7A5F] hover:text-[#095C47] transition">Butuh Bantuan / Konsultasi? →</a>
         </div>
@@ -802,6 +965,7 @@
 @endsection
 
 @push('scripts')
+<script src="/js/indonesia-regions.js"></script>
 @if($antibotDriver === 'turnstile')
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 @endif
@@ -1103,9 +1267,16 @@ function authPage() {
         loading: false,
         regStep: 1,
         openRegDropdown: null,
+        regions: window.TANDHA_INDONESIA_REGIONS || { provinces: [], regencies: {} },
+        provinceSearchPersonal: '',
+        citySearchPersonal: '',
+        provinceSearchCompany: '',
+        citySearchCompany: '',
+        sameAsPersonalAddress: false,
+        customOutletAddress: false,
         jobTitleOptions: ['Pemilik Usaha (Owner)', 'Direktur / Komisaris', 'Manajer Operasional', 'Admin / Finance'],
         legalTypeOptions: ['Perorangan / UMKM', 'CV', 'PT', 'Koperasi / Yayasan'],
-        businessCategoryOptions: ['F&B / Restoran / Kafe', 'Retail / Minimarket / Grosir', 'Apotek / Klinik / Kesehatan', 'Fashion / Butik', 'Jasa / Bengkel / Barbershop', 'Lainnya'],
+        businessCategoryOptions: ['F&B / Restoran / Kafe', 'Retail / Minimarket / Grosir', 'Apotek / Klinik / Kesehatan', 'Fashion / Butik', 'Jasa / Bengkel / Barbershop', 'Distribusi / Multi-Gudang', 'Lainnya'],
         outletEstimateOptions: [
             { value: '1 Outlet', label: '1 Outlet (Tunggal)' },
             { value: '2-5 Cabang', label: '2–5 Cabang' },
@@ -1121,8 +1292,88 @@ function authPage() {
             { value: '10', label: 'PB1 10% (Restoran / Kafe)' },
             { value: '0', label: '0% (Non-Pajak / UMKM)' },
         ],
-        toggleRegDropdown(name) {
-            this.openRegDropdown = this.openRegDropdown === name ? null : name;
+        toggleRegDropdown(name, evt = null) {
+            if (this.openRegDropdown === name) {
+                this.openRegDropdown = null;
+                return;
+            }
+            this.openRegDropdown = name;
+            const el = evt && evt.currentTarget ? evt.currentTarget : null;
+            if (el && typeof el.getBoundingClientRect === 'function') {
+                this.$nextTick(() => {
+                    const rect = el.getBoundingClientRect();
+                    const scroller = document.getElementById('auth-main-scroll');
+                    const scrollerVisibleBottom = (scroller && scroller.scrollHeight > scroller.clientHeight + 2)
+                        ? Math.min(window.innerHeight, scroller.getBoundingClientRect().bottom)
+                        : window.innerHeight;
+                    const desiredBottom = rect.bottom + 272;
+                    if (desiredBottom > scrollerVisibleBottom) {
+                        const delta = Math.ceil(desiredBottom - scrollerVisibleBottom);
+                        if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) {
+                            scroller.scrollBy({ top: delta, behavior: 'smooth' });
+                        } else {
+                            window.scrollBy({ top: delta, behavior: 'smooth' });
+                        }
+                    }
+                });
+            }
+        },
+        filterProvinceList(q) {
+            const query = (q || '').trim().toLowerCase();
+            const list = (this.regions && this.regions.provinces) || [];
+            if (!query) return list;
+            return list.filter((p) => p.toLowerCase().includes(query));
+        },
+        filterCityList(provinceName, q) {
+            const map = (this.regions && this.regions.regencies) || {};
+            const list = map[provinceName] || [];
+            const query = (q || '').trim().toLowerCase();
+            if (!query) return list;
+            return list.filter((c) => c.toLowerCase().includes(query));
+        },
+        get filteredPersonalProvinces() { return this.filterProvinceList(this.provinceSearchPersonal); },
+        get filteredPersonalCities() { return this.filterCityList(this.regData.user_province, this.citySearchPersonal); },
+        get filteredCompanyProvinces() { return this.filterProvinceList(this.provinceSearchCompany); },
+        get filteredCompanyCities() { return this.filterCityList(this.regData.province, this.citySearchCompany); },
+        selectPersonalProvince(prov) {
+            if (this.regData.user_province !== prov) {
+                this.regData.user_province = prov;
+                this.regData.user_city = '';
+                this.citySearchPersonal = '';
+            }
+            this.openRegDropdown = null;
+            if (this.sameAsPersonalAddress) this.syncCompanyFromPersonal();
+        },
+        selectPersonalCity(city) {
+            this.regData.user_city = city;
+            this.openRegDropdown = null;
+            if (this.sameAsPersonalAddress) this.syncCompanyFromPersonal();
+        },
+        selectCompanyProvince(prov) {
+            if (this.regData.province !== prov) {
+                this.regData.province = prov;
+                this.regData.city = '';
+                this.citySearchCompany = '';
+            }
+            this.sameAsPersonalAddress = false;
+            this.openRegDropdown = null;
+        },
+        selectCompanyCity(city) {
+            this.regData.city = city;
+            this.sameAsPersonalAddress = false;
+            this.openRegDropdown = null;
+        },
+        toggleSameAsPersonal() {
+            this.sameAsPersonalAddress = !this.sameAsPersonalAddress;
+            if (this.sameAsPersonalAddress) {
+                this.syncCompanyFromPersonal();
+            }
+        },
+        syncCompanyFromPersonal() {
+            this.regData.province = this.regData.user_province;
+            this.regData.city = this.regData.user_city;
+            this.regData.postal_code = this.regData.user_postal_code;
+            this.regData.address = this.regData.user_address;
         },
         get selectedScaleLabel() {
             const f = this.outletEstimateOptions.find((o) => o.value === this.regData.outlet_count_estimate);
@@ -1165,12 +1416,17 @@ function authPage() {
             outlet_count_estimate: '1 Outlet',
             nib: '',
             npwp: '',
+            user_province: '',
+            user_city: '',
+            user_postal_code: '',
+            user_address: '',
             province: '',
             city: '',
             postal_code: '',
             address: '',
             outlet_name: '',
             outlet_code: 'OUT-01',
+            outlet_address: '',
             timezone: 'Asia/Jakarta',
             tax_percentage: '11',
             password: '',
@@ -1452,19 +1708,41 @@ function authPage() {
             return true;
         },
         validateStep2(showAlert = true) {
+            if (!this.regData.user_province.trim() || !this.regData.user_city.trim() || !this.regData.user_address.trim()) {
+                if (showAlert) {
+                    Swal.fire({ icon: 'warning', title: 'Lengkapi Alamat Pribadi', text: 'Provinsi, Kota/Kabupaten, dan Alamat Lengkap Pribadi wajib diisi.', confirmButtonColor: '#0D7A5F' });
+                }
+                return false;
+            }
+            return true;
+        },
+        validateStep3(showAlert = true) {
             if (!this.regData.business_name.trim() || !this.regData.province.trim() || !this.regData.city.trim() || !this.regData.address.trim()) {
                 if (showAlert) {
-                    Swal.fire({ icon: 'warning', title: 'Lengkapi Profil Usaha', text: 'Nama Perusahaan, Provinsi, Kota/Kabupaten, dan Alamat Lengkap wajib diisi.', confirmButtonColor: '#0D7A5F' });
+                    Swal.fire({ icon: 'warning', title: 'Lengkapi Profil Perusahaan', text: 'Nama Perusahaan, Provinsi, Kota/Kabupaten, dan Alamat Perusahaan wajib diisi.', confirmButtonColor: '#0D7A5F' });
+                }
+                return false;
+            }
+            if (this.regData.business_category === 'Lainnya' && (this.regData.business_category_other || '').trim().length < 3) {
+                if (showAlert) {
+                    Swal.fire({ icon: 'warning', title: 'Bidang Usaha Lainnya', text: 'Mohon tulis bidang usaha Anda minimal 3 karakter.', confirmButtonColor: '#0D7A5F' });
                 }
                 return false;
             }
             return true;
         },
         goToRegStep(step) {
-            if (step === 2 && !this.validateStep1(true)) return;
-            if (step === 3 && (!this.validateStep1(true) || !this.validateStep2(true))) return;
+            if (step >= 2 && !this.validateStep1(true)) return;
+            if (step >= 3 && !this.validateStep2(true)) return;
+            if (step >= 4 && !this.validateStep3(true)) return;
+            this.openRegDropdown = null;
             this.regStep = step;
-            if (step === 3 && this.turnstileActive && this.antibotDriver === 'tandha') {
+            this.$nextTick(() => {
+                if (window.lucide) lucide.createIcons();
+                const scroller = document.getElementById('auth-main-scroll');
+                if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            if (step === 4 && this.turnstileActive && this.antibotDriver === 'tandha') {
                 this.ensureAntiBotChallenge('register');
             }
         },
@@ -1523,7 +1801,11 @@ function authPage() {
         },
         async submitRegister() {
             if (this.loading) return;
-            if (!this.validateStep1(true) || !this.validateStep2(true)) return;
+            if (!this.validateStep1(true) || !this.validateStep2(true) || !this.validateStep3(true)) return;
+            if (!this.regData.outlet_name.trim()) {
+                Swal.fire({ icon: 'warning', title: 'Lengkapi Outlet Utama', text: 'Nama Outlet Utama wajib diisi.', confirmButtonColor: '#0D7A5F' });
+                return;
+            }
             if ((!this.googlePendingToken || this.regData.password) && this.regData.password !== this.regData.password_confirmation) {
                 Swal.fire({ icon: 'warning', title: 'Kata Sandi Tidak Cocok', text: 'Kata sandi dan konfirmasi kata sandi harus sama.', confirmButtonColor: '#0D7A5F' });
                 return;
@@ -1547,6 +1829,9 @@ function authPage() {
                 }
                 const payload = {
                     ...this.regData,
+                    outlet_address: (this.customOutletAddress && (this.regData.outlet_address || '').trim())
+                        ? this.regData.outlet_address.trim()
+                        : this.regData.address,
                     business_category: (this.regData.business_category === 'Lainnya' && (this.regData.business_category_other || '').trim())
                         ? ('Lainnya: ' + this.regData.business_category_other.trim())
                         : this.regData.business_category,

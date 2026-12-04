@@ -18,7 +18,7 @@
 </section>
 
 <!-- CONTACT & CONSULTATION -->
-<section class="inner-content" x-data="consultationWidget()">
+<section class="inner-content" x-data="consultationWidget()" x-init="initConsultation()">
     <div class="container">
 
         <!-- AUTH GATE -->
@@ -77,7 +77,7 @@
                         <span class="diag-group-title">1. Bidang usaha Anda saat ini</span>
                         <div class="chip-list">
                             <template x-for="opt in sectors" :key="opt">
-                                <button type="button" @click="selectedSector = opt"
+                                <button type="button" @click="selectedSector = opt; sectorTouched = true"
                                     :class="selectedSector === opt ? 'choice-chip active' : 'choice-chip'"
                                     x-text="opt"></button>
                             </template>
@@ -102,7 +102,7 @@
                         <span class="diag-group-title">3. Skala outlet &amp; jadwal konsultasi akun</span>
                         <div class="chip-list mb-5">
                             <template x-for="sc in scales" :key="sc">
-                                <button type="button" @click="selectedScale = sc"
+                                <button type="button" @click="selectedScale = sc; scaleTouched = true"
                                     :class="selectedScale === sc ? 'choice-chip active' : 'choice-chip'"
                                     x-text="sc"></button>
                             </template>
@@ -223,7 +223,15 @@ function consultationWidget() {
             return (this.loggedInUser && this.loggedInUser.role === 'cashier') ? '/pos' : '/dashboard?tab=consultation';
         },
         loggedInUser: user,
-        sectors: ['F&B / Restoran / Kafe', 'Retail / Toko / Grosir', 'Apotek / Klinik', 'Jasa / Bengkel / Barbershop', 'Lainnya'],
+        sectors: [
+            'F&B / Restoran / Kafe',
+            'Retail / Minimarket / Grosir',
+            'Apotek / Klinik / Kesehatan',
+            'Fashion / Butik',
+            'Jasa / Bengkel / Barbershop',
+            'Distribusi / Multi-Gudang',
+            'Lainnya',
+        ],
         scales: ['1 Outlet', '2–5 Cabang', 'Lebih dari 5 Cabang'],
         timeSlots: ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'],
         problems: [
@@ -234,7 +242,9 @@ function consultationWidget() {
         ],
         selectedSector: 'F&B / Restoran / Kafe',
         otherSector: '',
-        selectedScale: '2–5 Cabang',
+        selectedScale: '1 Outlet',
+        sectorTouched: false,
+        scaleTouched: false,
         selectedProblem: 'Resep & pemotongan bahan baku otomatis per porsi',
         phone: user.phone || '',
         minConsultDate: toLocalDate(3),
@@ -244,6 +254,54 @@ function consultationWidget() {
         openTimeDropdown: false,
         extraNotes: '',
         submitting: false,
+        applyBusinessDefaults(biz) {
+            if (!biz) return;
+            if (!this.sectorTouched && biz.business_category) {
+                const raw = String(biz.business_category).trim();
+                const aliasMap = {
+                    'Apotek / Klinik / Farmasi': 'Apotek / Klinik / Kesehatan',
+                    'Apotek / Kesehatan': 'Apotek / Klinik / Kesehatan',
+                    'Apotek / Klinik': 'Apotek / Klinik / Kesehatan',
+                    'Retail / Toko / Grosir': 'Retail / Minimarket / Grosir',
+                };
+                const mapped = aliasMap[raw] || raw;
+                if (/^lainnya\s*:/i.test(mapped)) {
+                    this.selectedSector = 'Lainnya';
+                    this.otherSector = mapped.replace(/^lainnya\s*:\s*/i, '').trim();
+                } else if (this.sectors.includes(mapped)) {
+                    this.selectedSector = mapped;
+                    this.otherSector = '';
+                } else if (mapped) {
+                    this.selectedSector = 'Lainnya';
+                    this.otherSector = mapped;
+                }
+            }
+            if (!this.scaleTouched && biz.outlet_count_estimate) {
+                const normalizedScale = String(biz.outlet_count_estimate).trim().replace('-', '–');
+                if (this.scales.includes(normalizedScale)) {
+                    this.selectedScale = normalizedScale;
+                }
+            }
+        },
+        async initConsultation() {
+            if (this.loggedInUser && this.loggedInUser.business) {
+                this.applyBusinessDefaults(this.loggedInUser.business);
+            }
+            if (!this.token) return;
+            try {
+                const res = await fetch('/api/me', {
+                    headers: { 'Authorization': `Bearer ${this.token}`, 'Accept': 'application/json' },
+                });
+                if (!res.ok) return;
+                const result = await res.json().catch(() => ({}));
+                if (result.status === 'success' && result.data) {
+                    this.loggedInUser = result.data;
+                    localStorage.setItem('pos_user', JSON.stringify(result.data));
+                    if (!this.phone && result.data.phone) this.phone = result.data.phone;
+                    if (result.data.business) this.applyBusinessDefaults(result.data.business);
+                }
+            } catch (_) {}
+        },
         get resolvedSectorLabel() {
             return (this.selectedSector === 'Lainnya' && (this.otherSector || '').trim())
                 ? ('Lainnya: ' + this.otherSector.trim())
