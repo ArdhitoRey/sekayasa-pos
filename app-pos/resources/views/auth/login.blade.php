@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk & Daftar Bisnis — Tandha by SEKA GROUP')
+@section('title', 'Masuk & Daftar Bisnis — TANDHA by SEKA GROUP')
 
 @php
     $turnstile = app(\App\Services\TurnstileService::class);
@@ -20,7 +20,7 @@
         <!-- Brand Header (Non-clickable App Identity when in APK Mode; Link to Home in Web Portal) -->
         <div class="relative z-10">
             <a x-show="!isKasirAppMode" href="/" class="inline-flex items-center gap-3">
-                <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-10 h-10 object-contain">
+                <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-10 h-10 object-contain">
                 <div class="leading-none">
                     <span class="block text-lg font-extrabold tracking-[0.06em] uppercase text-white">TANDHA</span>
                     <span class="block text-[10px] font-bold tracking-[0.08em] text-[#34D399] mt-0.5">by SEKA GROUP</span>
@@ -29,7 +29,7 @@
             </a>
             <div x-show="isKasirAppMode" x-cloak class="inline-flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-[#143B32] border border-[#34D399]/30 p-1.5 flex items-center justify-center shrink-0">
-                    <img src="/assets/Logo%20Tandha.svg" alt="Tandha Kasir" class="w-full h-full object-contain">
+                    <img src="/assets/Logo%20Tandha.svg" alt="TANDHA Kasir" class="w-full h-full object-contain">
                 </div>
                 <div class="leading-none">
                     <div class="flex items-center gap-2">
@@ -44,7 +44,7 @@
         <!-- Product Context (Website Pitch vs Cashier App Terminal Guidance) -->
         <div class="relative z-10 my-10 lg:my-0 max-w-lg space-y-6">
             <div x-show="!isKasirAppMode">
-                <span class="text-xs font-bold tracking-wider uppercase text-[#34D399] block mb-2.5">Portal Akun Usaha Tandha</span>
+                <span class="text-xs font-bold tracking-wider uppercase text-[#34D399] block mb-2.5">Portal Akun Usaha TANDHA</span>
                 <h1 class="text-2xl sm:text-3xl lg:text-[2.1rem] font-extrabold leading-[1.2] tracking-tight text-white">
                     Satu akun bisnis untuk kasir, kontrol stok cabang, dan konsultasi penambahan fitur.
                 </h1>
@@ -70,7 +70,7 @@
                     </div>
                     <div>
                         <div class="font-bold text-white">Isolasi Data &amp; Proteksi Anti-Bot</div>
-                        <div class="text-slate-300 mt-0.5 leading-relaxed">Data tiap entitas bisnis dan outlet terpisah ketat, dilindungi autentikasi token &amp; Tandha Shield Anti-Bot.</div>
+                        <div class="text-slate-300 mt-0.5 leading-relaxed">Data tiap entitas bisnis dan outlet terpisah ketat, dilindungi autentikasi token &amp; TANDHA Shield Anti-Bot.</div>
                     </div>
                 </div>
 
@@ -135,6 +135,10 @@
                         <div class="text-[11px] font-bold text-white">Super Admin</div>
                         <div class="text-[10px] text-slate-300">Monitor Semua Klien</div>
                     </button>
+                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('cs@pos.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                        <div class="text-[11px] font-bold text-white">Customer Service</div>
+                        <div class="text-[10px] text-slate-300">Jawab Chat Live</div>
+                    </button>
                     <button x-show="!isKasirAppMode" type="button" @click="quickLogin('klien@usaha.id', 'password123', '/dashboard?tab=billing')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Akun Klien Baru</div>
                         <div class="text-[10px] text-slate-300">Langganan / Konsultasi</div>
@@ -148,7 +152,7 @@
             @endif
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#647C76]">
-                <span>© 2026 Tandha — Developed by SEKA GROUP</span>
+                <span>© 2026 TANDHA — Developed by SEKA GROUP</span>
                 <span x-text="isKasirAppMode ? 'Aplikasi Kasir Cabang (Stand-alone)' : 'Multi-Outlet POS System'"></span>
             </div>
         </div>
@@ -162,7 +166,7 @@
         <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E5E0D5] text-xs font-semibold">
             <a href="/" class="text-[#3D544E] hover:text-[#0D2620] inline-flex items-center gap-1.5 transition">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                <span>Beranda Tandha</span>
+                <span>Beranda TANDHA</span>
             </a>
             <div class="flex items-center gap-5 text-[#3D544E]">
                 <a href="/fitur" class="hover:text-[#0D7A5F] transition">Fitur POS</a>
@@ -212,8 +216,8 @@
             <!-- Heading + Segmented Tab -->
             <div>
                 <div x-show="isKasirAppMode && tab !== 'forgot'" x-cloak class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#E6F4EF] border border-[#0D7A5F]/20 text-[11px] font-bold text-[#0D7A5F] mb-3">
-                    <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-3.5 h-3.5 object-contain">
-                    <span>Tandha Kasir · Mode Aplikasi</span>
+                    <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-3.5 h-3.5 object-contain">
+                    <span>TANDHA Kasir · Mode Aplikasi</span>
                 </div>
                 <div x-show="tab === 'forgot'" x-cloak class="mb-3">
                     <button type="button" @click="backToLoginTab()"
@@ -222,7 +226,7 @@
                     </button>
                 </div>
                 <h2 class="text-2xl font-extrabold text-[#0D2620] tracking-tight"
-                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru') : (isKasirAppMode ? 'Login Kasir Cabang' : (tab === 'login' ? 'Masuk ke Akun Tandha' : 'Daftarkan Bisnis Baru'))"></h2>
+                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru') : (isKasirAppMode ? 'Login Kasir Cabang' : (tab === 'login' ? 'Masuk ke Akun TANDHA' : 'Daftarkan Bisnis Baru'))"></h2>
                 <p class="text-sm text-[#3D544E] mt-1"
                     x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Masukkan email akun terdaftar Anda untuk menerima 6 digit kode verifikasi reset kata sandi.' : 'Masukkan 6 digit kode yang terkirim ke email Anda beserta kata sandi baru.') : (isKasirAppMode ? 'Masukkan email dan kata sandi akun Kasir Anda untuk membuka terminal penjualan.' : (tab === 'login' ? 'Masukkan email dan kata sandi akun Anda untuk masuk ke portal klien, kasir, atau dashboard.' : 'Lengkapi identitas PIC, alamat pribadi, profil &amp; alamat perusahaan, serta pengaturan awal outlet utama Anda.'))"></p>
 
@@ -954,11 +958,11 @@
 
         <!-- Bottom Link (Hidden in Kasir APK Mode so Cashier stays inside App) -->
         <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto pt-5 pb-6 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#647C76]">
-            <span>Tandha • Developed by SEKA GROUP</span>
+            <span>TANDHA • Developed by SEKA GROUP</span>
             <a href="/contact" class="font-semibold text-[#0D7A5F] hover:text-[#095C47] transition">Butuh Bantuan / Konsultasi? →</a>
         </div>
         <div x-show="isKasirAppMode" x-cloak class="max-w-md w-full mx-auto pt-4 text-center text-[11px] text-[#647C76]">
-            Butuh akun kasir atau reset akses cabang? Hubungi <b>Pemilik Usaha (Owner)</b> melalui portal web Tandha.
+            Butuh akun kasir atau reset akses cabang? Hubungi <b>Pemilik Usaha (Owner)</b> melalui portal web TANDHA.
         </div>
     </main>
 </div>
@@ -1480,7 +1484,7 @@ function authPage() {
             const safeRedirect = this.sanitizeRedirectUrl(explicitRedirect);
             if (!userObj) return safeRedirect || (this.isKasirAppMode ? '/pos?app=kasir' : '/dashboard?tab=billing');
             if (this.isKasirAppMode && userObj.role === 'cashier') return '/pos?app=kasir';
-            if (userObj.role === 'superadmin') return '/dashboard';
+            if (userObj.role === 'superadmin' || userObj.role === 'customer_service') return '/dashboard';
             if (userObj.role === 'cashier') return '/pos';
             if (userObj.role === 'admin') return '/dashboard';
             if (safeRedirect) return safeRedirect;
@@ -1507,7 +1511,7 @@ function authPage() {
                     token_exchange_failed: 'Gagal memverifikasi otorisasi Google.',
                     profile_failed: 'Gagal mengambil alamat email dari akun Google.',
                     unverified_email: 'Email pada akun Google Anda belum terverifikasi oleh Google.',
-                    account_suspended: 'Akun atau bisnis Anda sedang dibekukan. Hubungi admin Tandha.',
+                    account_suspended: 'Akun atau bisnis Anda sedang dibekukan. Hubungi admin TANDHA.',
                 };
                 Swal.fire({ icon: 'error', title: 'Google Login Gagal', text: msgMap[err] || 'Gagal menghubungkan akun Google.', confirmButtonColor: '#0D7A5F' });
                 window.history.replaceState({}, document.title, window.location.pathname);
@@ -1755,7 +1759,7 @@ function authPage() {
         async submitLogin(redirectUrl = null) {
             if (this.turnstileActive && !this.cfLoginToken) {
                 const msg = this.antibotDriver === 'tandha'
-                    ? 'Harap geser tombol verifikasi keamanan Tandha Shield terlebih dahulu.'
+                    ? 'Harap geser tombol verifikasi keamanan TANDHA Shield terlebih dahulu.'
                     : 'Harap selesaikan verifikasi keamanan terlebih dahulu.';
                 Swal.fire({ icon: 'warning', title: 'Verifikasi Keamanan', text: msg, confirmButtonColor: '#0D7A5F' });
                 return;
@@ -1816,7 +1820,7 @@ function authPage() {
             }
             if (this.turnstileActive && !this.cfRegToken) {
                 const msg = this.antibotDriver === 'tandha'
-                    ? 'Harap geser tombol verifikasi keamanan Tandha Shield terlebih dahulu.'
+                    ? 'Harap geser tombol verifikasi keamanan TANDHA Shield terlebih dahulu.'
                     : 'Harap selesaikan verifikasi keamanan terlebih dahulu.';
                 Swal.fire({ icon: 'warning', title: 'Verifikasi Keamanan', text: msg, confirmButtonColor: '#0D7A5F' });
                 return;

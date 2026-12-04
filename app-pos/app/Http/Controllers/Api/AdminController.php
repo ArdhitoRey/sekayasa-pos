@@ -146,7 +146,7 @@ class AdminController extends Controller
                 $sched = $c->preferred_consultation_at
                     ? $c->preferred_consultation_at->locale('id')->translatedFormat('d M Y') . ' pukul ' . ($c->consultation_time_slot ?: $c->preferred_consultation_at->format('H:i') . ' WIB')
                     : '-';
-                $replyMsg = "Halo {$c->client_name} ({$c->business_name}), kami dari tim *Tandha by SEKA GROUP* telah menerima Request Penambahan Fitur (#KONSUL-{$c->id}) untuk jadwal {$sched}. Berikut tindak lanjut dari tim kami:";
+                $replyMsg = "Halo {$c->client_name} ({$c->business_name}), kami dari tim *TANDHA by SEKA GROUP* telah menerima Request Penambahan Fitur (#KONSUL-{$c->id}) untuk jadwal {$sched}. Berikut tindak lanjut dari tim kami:";
                 $c->whatsapp_client_url = $digits !== '' ? "https://wa.me/{$digits}?text=" . rawurlencode($replyMsg) : null;
                 $c->days_until_consultation = $c->preferred_consultation_at
                     ? now()->startOfDay()->diffInDays($c->preferred_consultation_at->copy()->startOfDay(), false)

@@ -20,8 +20,8 @@ class ClientAccountController extends Controller
 {
     private function sekayasaWhatsappNumber(): string
     {
-        $raw = (string) config('services.whatsapp.sekayasa_number', '6281234567890');
-        $digits = preg_replace('/\D+/', '', $raw) ?: '6281234567890';
+        $raw = (string) config('services.whatsapp.sekayasa_number', '628970864932');
+        $digits = preg_replace('/\D+/', '', $raw) ?: '628970864932';
         if (str_starts_with($digits, '0')) {
             return '62' . substr($digits, 1);
         }
@@ -36,8 +36,8 @@ class ClientAccountController extends Controller
             : '-';
 
         $text = implode("\n", [
-            'Halo Tim Tandha by SEKA GROUP,',
-            'Saya mengajukan *Konsultasi / Request Penambahan Fitur Tandha*:',
+            'Halo Tim TANDHA by SEKA GROUP,',
+            'Saya mengajukan *Konsultasi / Request Penambahan Fitur TANDHA*:',
             "• Ref Pengajuan: #KONSUL-{$lead->id}",
             "• Nama Bisnis: {$lead->business_name}",
             "• Status Paket Saat Ini: " . ($lead->subscription_plan_snapshot ?: 'Belum Berlangganan'),
@@ -315,7 +315,7 @@ class ClientAccountController extends Controller
                             'id' => 'PLAN-' . $plan->id,
                             'price' => (int) round((float) $payment->amount),
                             'quantity' => 1,
-                            'name' => mb_substr("Tandha {$plan->name} ({$period['label']})", 0, 50),
+                            'name' => mb_substr("TANDHA {$plan->name} ({$period['label']})", 0, 50),
                         ]],
                         'customer_details' => [
                             'first_name' => $user->name,

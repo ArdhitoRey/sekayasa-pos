@@ -28,7 +28,7 @@ class User extends Authenticatable
         'address',
         'service_commission_rate',
         'password',
-        'role', // superadmin, owner, admin, cashier
+        'role', // superadmin, owner, admin, cashier, customer_service
         'is_active',
     ];
 
@@ -75,6 +75,11 @@ class User extends Authenticatable
     public function isCashier(): bool
     {
         return $this->role === 'cashier';
+    }
+
+    public function isCustomerService(): bool
+    {
+        return $this->role === 'customer_service';
     }
 
     /**

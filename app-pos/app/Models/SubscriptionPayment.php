@@ -105,7 +105,7 @@ class SubscriptionPayment extends Model
             'status' => 'LUNAS / TERVERIFIKASI',
             'paid_at' => $paidAt->toIso8601String(),
             'paid_at_formatted' => $paidAt->locale('id')->translatedFormat('d M Y, H:i') . ' WIB',
-            'issuer_name' => 'Tandha by SEKA GROUP',
+            'issuer_name' => 'TANDHA by SEKA GROUP',
             'issuer_tagline' => 'Sistem Kasir & Manajemen Cabang',
             'business_name' => trim((string) (($this->business?->legal_type ? $this->business->legal_type . ' ' : '') . ($this->business?->name ?? '-'))),
             'owner_name' => $this->business?->owner_name ?? '-',

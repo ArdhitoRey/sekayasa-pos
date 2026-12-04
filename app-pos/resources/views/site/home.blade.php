@@ -1,6 +1,6 @@
 @extends('layouts.site')
 
-@section('title', 'Tandha by SEKA GROUP — Aplikasi Kasir, Stok Cabang & Solusi POS Bisnis')
+@section('title', 'TANDHA by SEKA GROUP — Aplikasi Kasir, Stok Cabang & Solusi POS Bisnis')
 
 @section('content')
 
@@ -20,7 +20,7 @@
         <div class="hero-copy reveal-on-scroll is-visible">
             <span class="hero-pill">
                 <i class="live-pulse-dot" aria-hidden="true"></i>
-                Tandha POS · by SEKA GROUP
+                TANDHA POS · by SEKA GROUP
             </span>
 
             <h1 class="hero-headline">
@@ -29,7 +29,7 @@
             </h1>
 
             <p class="hero-lead">
-                Gunakan paket sewa <strong>Tandha POS</strong> siap pakai untuk langsung berjualan hari ini, atau konsultasikan penyesuaian khusus apabila alur kasir, resep, maupun skema stok toko Anda berbeda.
+                Gunakan paket sewa <strong>TANDHA POS</strong> siap pakai untuk langsung berjualan hari ini, atau konsultasikan penyesuaian khusus apabila alur kasir, resep, maupun skema stok toko Anda berbeda.
             </p>
 
             <div class="hero-checks">
@@ -50,7 +50,7 @@
                 <div class="hero-frame-bar">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="hero-frame-dots shrink-0" aria-hidden="true"><span></span><span></span><span></span></div>
-                        <span class="font-semibold text-[#F4FAF8] truncate">Simulasi Kasir Tandha POS</span>
+                        <span class="font-semibold text-[#F4FAF8] truncate">Simulasi Kasir TANDHA POS</span>
                     </div>
                     <span class="inline-flex items-center gap-1.5 text-[#34D399] font-semibold text-[11px] shrink-0">
                         <i class="live-pulse-dot"></i> TERHUBUNG LANGSUNG KE STOK
@@ -179,8 +179,8 @@
 <section class="full-stage stage-capabilities" id="fitur-template">
     <div class="container">
         <div class="centered-header reveal-on-scroll">
-            <span class="section-index">Visualisasi Paket Template Tandha</span>
-            <h2 class="split-title">Ini yang langsung Anda dapatkan saat menyewa template POS Tandha.</h2>
+            <span class="section-index">Visualisasi Paket Template TANDHA</span>
+            <h2 class="split-title">Ini yang langsung Anda dapatkan saat menyewa template POS TANDHA.</h2>
             <p class="split-desc">
                 Tiga modul utama yang langsung aktif di akun Anda begitu berlangganan—siap untuk kasir harian, kontrol stok cabang, dan rekap laba kotor.
             </p>
@@ -268,7 +268,7 @@
 <section class="full-stage stage-alt" x-data="posFlowSimulator()">
     <div class="container">
         <div class="centered-header reveal-on-scroll">
-            <span class="section-index">Simulasi Cara Kerja Tandha</span>
+            <span class="section-index">Simulasi Cara Kerja TANDHA</span>
             <h2 class="split-title">Klik skenario di toko Anda untuk melihat alur pemrosesan sistem.</h2>
             <p class="split-desc">
                 Dari aksi kasir di depan hingga pembukuan pemilik di belakang, semuanya terhubung otomatis.
@@ -316,7 +316,7 @@
                         </svg>
 
                         <div class="flow-node-box core">
-                            <span class="flow-node-kicker">02 · Tandha Engine</span>
+                            <span class="flow-node-kicker">02 · TANDHA Engine</span>
                             <strong class="flow-node-title" x-text="current.midTitle"></strong>
                             <span class="flow-node-sub" x-text="current.midSub"></span>
                             <span class="flow-node-pill" x-text="current.midBadge"></span>
@@ -363,7 +363,7 @@
     <div class="container">
         <div class="stage-top-bar reveal-on-scroll">
             <div>
-                <span class="section-index">Fleksibilitas Bisnis Tandha</span>
+                <span class="section-index">Fleksibilitas Bisnis TANDHA</span>
                 <h2 class="split-title" style="margin-bottom: 0;">Gunakan paket siap pakai &amp; ajukan update fitur sesuai SOP toko Anda.</h2>
             </div>
             <a href="/harga" class="link-arrow">Bandingkan semua paket →</a>
@@ -372,7 +372,7 @@
         <div class="dual-path-grid reveal-on-scroll">
             <article class="dual-path-card light-card">
                 <div>
-                    <span class="section-index">Langganan Paket Tandha POS</span>
+                    <span class="section-index">Langganan Paket TANDHA POS</span>
                     <h3 class="text-2xl font-bold text-[#0D2620] mb-3">Siap Pakai Mulai Rp 99rb/bln</h3>
                     <p class="text-sm text-[#3D544E] leading-relaxed mb-5">
                         Cocok untuk kafe, toko retail, dan outlet yang langsung butuh kasir cepat, kontrol tombol oleh Owner, pengaturan per cabang, tutup shift, serta laporan laba kotor.
@@ -418,7 +418,7 @@
         <div class="max-w-2xl">
             <span class="section-index section-index-light">Siap Memulai?</span>
             <h2 class="text-3xl sm:text-4xl font-bold text-white leading-tight mb-3">
-                Tertibkan meja kasir dan stok cabang Anda bersama Tandha.
+                Tertibkan meja kasir dan stok cabang Anda bersama TANDHA.
             </h2>
             <p class="text-sm sm:text-base text-[#B8D0C9]">
                 Daftarkan akun bisnis dalam 3 langkah singkat untuk mulai berlangganan maupun mengajukan konsultasi penambahan fitur kapan saja.

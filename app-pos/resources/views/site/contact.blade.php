@@ -1,8 +1,19 @@
 @extends('layouts.site')
 
-@section('title', 'Konsultasi & Kontak — Tandha by SEKA GROUP')
+@section('title', 'Konsultasi & Kontak — TANDHA by SEKA GROUP')
 
 @section('content')
+
+@php
+    $waNumberRaw = preg_replace('/\D+/', '', (string) config('services.whatsapp.sekayasa_number', '628970864932')) ?: '628970864932';
+    if (str_starts_with($waNumberRaw, '0')) {
+        $waNumberRaw = '62' . substr($waNumberRaw, 1);
+    }
+    $waLocal = str_starts_with($waNumberRaw, '62') ? '0' . substr($waNumberRaw, 2) : $waNumberRaw;
+    $waDisplay = preg_replace('/^(\d{4})(\d{4})(\d+)$/', '$1-$2-$3', $waLocal);
+    $supportHours = (string) config('services.whatsapp.support_hours', 'Senin – Sabtu, 08.30 – 17.30 WIB');
+    $consultWaUrl = 'https://wa.me/' . $waNumberRaw . '?text=' . rawurlencode('Halo Tim TANDHA by SEKA GROUP, saya ingin berkonsultasi mengenai kebutuhan fitur / alur bisnis POS TANDHA.');
+@endphp
 
 <!-- PAGE HEADER -->
 <section class="inner-header">
@@ -12,7 +23,7 @@
             <h1>Ceritakan proses bisnis POS yang tidak tercakup di paket template.</h1>
         </div>
         <p>
-            Masuk ke akun Tandha Anda untuk memilih kebutuhan operasional, melihat rekomendasi awal, dan menyimpan jadwal konsultasi resmi ke halaman akun Anda.
+            Masuk ke akun TANDHA Anda untuk memilih kebutuhan operasional, melihat rekomendasi awal, dan menyimpan jadwal konsultasi resmi ke halaman akun Anda.
         </p>
     </div>
 </section>
@@ -27,7 +38,7 @@
                 <span class="section-index">Autentikasi Akun Bisnis</span>
                 <h2 class="split-title">Silakan Masuk atau Daftar Akun Terlebih Dahulu</h2>
                 <p class="split-desc">
-                    Untuk mengajukan konsultasi penambahan fitur aplikasi Tandha bersama tim SEKA GROUP (baik sebelum maupun setelah berlangganan), silakan masuk ke akun Tandha terlebih dahulu agar jadwal, detail kebutuhan, dan status balasan WhatsApp tercatat di halaman akun Anda.
+                    Untuk mengajukan konsultasi penambahan fitur aplikasi TANDHA bersama tim SEKA GROUP (baik sebelum maupun setelah berlangganan), silakan masuk ke akun TANDHA terlebih dahulu agar jadwal, detail kebutuhan, dan status balasan WhatsApp tercatat di halaman akun Anda.
                 </p>
             </div>
 
@@ -41,7 +52,7 @@
             </div>
         </div>
 
-        <!-- NON-OWNER ROLE NOTICE (Cashier / Admin / Super Admin) -->
+        <!-- NON-OWNER ROLE NOTICE (Cashier / Admin / Customer Service / Super Admin) -->
         <div x-show="isLoggedIn && !isOwnerAccount" x-cloak class="max-w-3xl mx-auto bg-white border border-[rgba(13,38,32,0.14)] rounded-[14px] p-5 sm:p-8 space-y-5">
             <div>
                 <span class="section-index">Khusus Pemilik Usaha (Owner)</span>
@@ -150,7 +161,7 @@
 
                             <div class="wa-summary-card">
                                 <div class="wa-summary-head">Pratinjau Pesan Konsultasi</div>
-                                <p class="wa-summary-text" x-text="summaryMessage"></p>
+                                <p class="wa-summary-text whitespace-pre-line" x-text="summaryMessage"></p>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -167,7 +178,7 @@
                 </div>
 
                 <aside class="contact-sidebar">
-                    <h3>Tandha by SEKA GROUP</h3>
+                    <h3>TANDHA by SEKA GROUP</h3>
                     <p>
                         Kami melayani konsultasi pemetaan alur kasir dan stok secara daring (WhatsApp / Google Meet) maupun pertemuan langsung untuk area Surabaya dan sekitarnya.
                     </p>
@@ -178,12 +189,22 @@
                             <strong>Surabaya, Jawa Timur, Indonesia</strong>
                         </div>
                         <div class="contact-meta-item">
+                            <small>WhatsApp Konsultasi Fitur</small>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mt-1">
+                                <strong class="font-tabular">{{ $waDisplay }}</strong>
+                                <a href="{{ $consultWaUrl }}" target="_blank" rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-[#0D7A5F] hover:bg-[#095C47] text-white text-xs font-bold transition">
+                                    Konsultasi WA →
+                                </a>
+                            </div>
+                        </div>
+                        <div class="contact-meta-item">
                             <small>Jam Operasional</small>
-                            <strong>Senin – Sabtu, 08.30 – 17.30 WIB</strong>
+                            <strong>{{ $supportHours }}</strong>
                         </div>
                         <div class="contact-meta-item">
                             <small>Sesi Konsultasi Awal</small>
-                            <strong>Gratis untuk pemilik akun Tandha terdaftar</strong>
+                            <strong>Gratis untuk pemilik akun TANDHA terdaftar</strong>
                         </div>
                     </div>
 
@@ -309,10 +330,10 @@ function consultationWidget() {
         },
         get summaryMessage() {
             const notesPart = this.extraNotes ? `\n• Detail Tambahan: ${this.extraNotes}` : '';
-            return `Halo Tim Tandha by SEKA GROUP, saya ${this.loggedInUser.name || ''}.\n• Sektor Usaha: ${this.resolvedSectorLabel}\n• Skala Outlet: ${this.selectedScale}\n• Jadwal Pilihan (min. H-3): ${this.preferredDate} pukul ${this.preferredTime} WIB\n• Kebutuhan Fitur: ${this.selectedProblem}${notesPart}\n\nMohon konfirmasi melalui WhatsApp ini. Terima kasih.`;
+            return `Halo Tim TANDHA by SEKA GROUP, saya ${this.loggedInUser.name || ''}.\n• Sektor Usaha: ${this.resolvedSectorLabel}\n• Skala Outlet: ${this.selectedScale}\n• Jadwal Pilihan (min. H-3): ${this.preferredDate} pukul ${this.preferredTime} WIB\n• Kebutuhan Fitur: ${this.selectedProblem}${notesPart}\n\nMohon konfirmasi melalui WhatsApp ini. Terima kasih.`;
         },
         get whatsappUrl() {
-            const waNumber = @json(config('services.whatsapp.sekayasa_number', '6281234567890'));
+            const waNumber = String(@json(config('services.whatsapp.sekayasa_number', '628970864932')) || '628970864932').replace(/\D+/g, '').replace(/^0/, '62');
             return `https://wa.me/${waNumber}?text=${encodeURIComponent(this.summaryMessage)}`;
         },
         async submitConsultationFromContact() {

@@ -245,6 +245,9 @@
             }
         });
     </script>
+    @if(!request()->is('pos*') && !\Illuminate\Support\Facades\View::hasSection('hideChatbot'))
+        @include('partials.tandha-chatbot')
+    @endif
     @stack('scripts')
 </body>
 </html>

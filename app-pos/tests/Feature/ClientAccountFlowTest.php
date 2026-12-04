@@ -12,12 +12,15 @@ use App\Models\Plan;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\SubscriptionPayment;
+use App\Models\SupportChat;
+use App\Models\SupportChatMessage;
 use App\Models\Transaction;
 use App\Models\UatTestCase;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -2556,6 +2559,8 @@ class ClientAccountFlowTest extends TestCase
 
         $contactHtml = $this->get('/contact')->assertStatus(200)->getContent();
         $this->assertStringContainsString('isOwnerAccount', $contactHtml);
+        $this->assertStringContainsString('Silakan Masuk atau Daftar Akun Terlebih Dahulu', $contactHtml);
+        $this->assertStringContainsString('WhatsApp Konsultasi Fitur', $contactHtml);
         $this->assertStringContainsString('Asia/Jakarta', $contactHtml);
 
         $hargaHtml = $this->get('/harga')->assertStatus(200)->getContent();
@@ -2636,5 +2641,358 @@ class ClientAccountFlowTest extends TestCase
         $this->assertStringContainsString('applyBusinessDefaults', $contactHtml);
         $this->assertStringContainsString('Apotek / Klinik / Kesehatan', $contactHtml);
         $this->assertStringContainsString('Distribusi / Multi-Gudang', $contactHtml);
+    }
+
+    public function test_local_faq_chatbot_mounts_on_public_and_dashboard_only_never_on_pos(): void
+    {
+        $this->assertFileExists(public_path('js/tandha-chatbot.js'));
+
+        $allowedRoutes = ['/', '/fitur', '/harga', '/about', '/contact', '/login', '/dashboard'];
+        foreach ($allowedRoutes as $route) {
+            $response = $this->get($route);
+            $response->assertStatus(200);
+            $response->assertSee('/js/tandha-chatbot.js', false);
+            $response->assertSee('tandhaChatbotWidget()', false);
+            $response->assertSee('ASISTEN TANDHA', false);
+            $response->assertSee('TANYA TANDHA', false);
+            $response->assertSee('Chat Customer Service TANDHA', false);
+            $response->assertDontSee('Chat WA 0897-0864-932', false);
+        }
+
+        // Konsultasi page is restored cleanly to Auth Gate + Owner Consultation with official WA number for consultation only
+        $contactResponse = $this->get('/contact');
+        $contactResponse->assertStatus(200);
+        $contactResponse->assertSee('>Konsultasi</a>', false);
+        $contactResponse->assertDontSee('Kontak &amp; Tanya', false);
+        $contactResponse->assertSee('Silakan Masuk atau Daftar Akun Terlebih Dahulu', false);
+        $contactResponse->assertDontSee('Kirim Pertanyaan Langsung ke Admin TANDHA', false);
+        $contactResponse->assertSee('wa.me/628970864932', false);
+        $contactResponse->assertSee('0897-0864-932', false);
+        $contactResponse->assertDontSee('visitorQuestionTemplates', false);
+        $contactResponse->assertDontSee('showCsTemplates', false);
+
+        // Login page exposes Customer Service quick-login & preserves chatbot across pages with yellow/green outer state
+        $loginView = $this->get('/login')->assertStatus(200);
+        $loginView->assertSee('cs@pos.id', false);
+        $loginView->assertSee('tandha_chatbot_state_v1', false);
+        $loginView->assertSee('tandha-cb-launcher-waiting', false);
+        $loginView->assertSee('tandha-cb-launcher-connected', false);
+        $loginView->assertSee('csLauncherState', false);
+
+        // Dashboard holds CS Inbox + CS-only reply templates + APK bridge
+        $dashView = $this->get('/dashboard')->assertStatus(200);
+        $dashView->assertSee('cs_inbox', false);
+        $dashView->assertSee('csReplyTemplates', false);
+        $dashView->assertSee('Download APK CS', false);
+        $dashView->assertSee('TandhaCsBridge', false);
+        $dashView->assertDontSee('visitorQuestionTemplates', false);
+        $dashView->assertDontSee('showCsTemplates', false);
+
+        $posResponse = $this->get('/pos');
+        $posResponse->assertStatus(200);
+        $posResponse->assertDontSee('tandha-chatbot.js', false);
+        $posResponse->assertDontSee('tandhaChatbotWidget', false);
+        $posResponse->assertDontSee('ASISTEN TANDHA', false);
+    }
+
+    public function test_in_system_chatbot_cs_live_chat_and_customer_service_role_flow(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 4, 10, 0, 0, 'Asia/Jakarta'));
+        try {
+            $this->seed(DatabaseSeeder::class);
+
+        $csUser = User::where('email', 'cs@pos.id')->firstOrFail();
+        $this->assertSame('customer_service', $csUser->role);
+        $this->assertTrue($csUser->isCustomerService());
+
+        // CS user cannot log into Kasir APK context
+        $this->postJson('/api/login', [
+            'email' => 'cs@pos.id',
+            'password' => 'password123',
+            'app_context' => 'kasir_apk',
+        ])->assertStatus(403)->assertJsonPath('code', 'CASHIER_APK_ONLY');
+
+        // CS user logs into portal normally and is blocked from tenant POS endpoints
+        $csLogin = $this->postJson('/api/login', [
+            'email' => 'cs@pos.id',
+            'password' => 'password123',
+            'app_context' => 'web',
+        ])->assertStatus(200);
+        $csToken = $csLogin->json('data.token');
+        $this->assertSame('customer_service', $csLogin->json('data.user.role'));
+
+        $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->getJson('/api/reports/profit')
+            ->assertStatus(403);
+
+        // Unauthenticated visitor opens a support session and escalates to CS inside system
+        $sessionRes = $this->postJson('/api/support-chats/session', [
+            'source_page' => '/harga',
+        ])->assertStatus(200);
+        $chatToken = $sessionRes->json('data.chat.session_token');
+        $this->assertNotEmpty($chatToken);
+
+        $escRes = $this->postJson("/api/support-chats/{$chatToken}/escalate", [
+            'visitor_name' => 'Rina Putri',
+            'visitor_contact' => 'rina@toko.id',
+            'question' => 'Apakah printer Bluetooth 58mm otomatis mencetak logo struk?',
+            'source_page' => '/harga',
+            'history' => [
+                ['sender' => 'user', 'text' => 'berapa harga starter?'],
+                ['sender' => 'bot', 'text' => 'Starter Rp 99.000/bln'],
+            ],
+        ])->assertStatus(201);
+        $chatId = $escRes->json('data.chat.id');
+        $this->assertSame('waiting_cs', $escRes->json('data.chat.status'));
+        $this->assertGreaterThanOrEqual(1, $escRes->json('data.chat.unread_for_cs'));
+
+        // Tenant Owner cannot access CS Inbox
+        $ownerLogin = $this->postJson('/api/login', [
+            'email' => 'owner@kopi.id',
+            'password' => 'password123',
+        ])->assertStatus(200);
+        $ownerToken = $ownerLogin->json('data.token');
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$ownerToken}")
+            ->getJson('/api/cs/chats')
+            ->assertStatus(403);
+        $this->withHeader('Authorization', "Bearer {$ownerToken}")
+            ->getJson('/api/cs/notifications/summary')
+            ->assertStatus(403);
+
+        // Customer Service fetches notification summary & queue, reads thread, and replies in-system
+        $this->app['auth']->forgetGuards();
+        $summaryRes = $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->getJson('/api/cs/notifications/summary')
+            ->assertStatus(200);
+        $this->assertGreaterThanOrEqual(1, $summaryRes->json('data.waiting_count'));
+        $this->assertGreaterThanOrEqual(1, $summaryRes->json('data.total_unread'));
+        $this->assertSame($chatId, $summaryRes->json('data.latest_visitor_message.chat_id'));
+        $this->assertSame('Rina Putri', $summaryRes->json('data.latest_visitor_message.visitor_name'));
+
+        $listRes = $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->getJson('/api/cs/chats?status=open')
+            ->assertStatus(200);
+        $this->assertGreaterThanOrEqual(1, $listRes->json('data.counts.waiting'));
+
+        $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->getJson("/api/cs/chats/{$chatId}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.chat.visitor_name', 'Rina Putri');
+
+        // CS starts typing -> visitor poll sees cs_typing state
+        $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->postJson("/api/cs/chats/{$chatId}/typing", ['is_typing' => true])
+            ->assertStatus(200)
+            ->assertJsonPath('data.cs_typing.name', 'Customer Service TANDHA');
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/support-chats/{$chatToken}/messages")
+            ->assertStatus(200)
+            ->assertJsonPath('data.chat.cs_typing.name', 'Customer Service TANDHA');
+
+        // CS sends reply -> clears cs_typing automatically
+        $this->app['auth']->forgetGuards();
+        $replyRes = $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->postJson("/api/cs/chats/{$chatId}/reply", [
+                'message' => 'Ya Kak Rina, printer thermal Bluetooth 58mm & 80mm didukung penuh beserta header nama toko.',
+            ])
+            ->assertStatus(201);
+        $this->assertSame('active_cs', $replyRes->json('data.chat.status'));
+        $this->assertSame('Customer Service TANDHA', $replyRes->json('data.chat.assigned_cs_name'));
+        $this->assertNull($replyRes->json('data.chat.cs_typing'));
+
+        // Visitor background poll (?peek=1) preserves unread_for_visitor so navigating pages shows real count without wiping
+        $this->app['auth']->forgetGuards();
+        $peekRes = $this->getJson("/api/support-chats/{$chatToken}/messages?peek=1")
+            ->assertStatus(200);
+        $this->assertGreaterThanOrEqual(1, $peekRes->json('data.chat.unread_for_visitor'));
+
+        // Visitor opens widget and polls without peek -> clears unread_for_visitor & sees CS reply
+        $this->app['auth']->forgetGuards();
+        $pollRes = $this->getJson("/api/support-chats/{$chatToken}/messages")
+            ->assertStatus(200);
+        $this->assertSame('active_cs', $pollRes->json('data.chat.status'));
+        $this->assertSame(0, $pollRes->json('data.chat.unread_for_visitor'));
+        $this->assertTrue(collect($pollRes->json('data.messages'))->contains(fn ($m) => $m['sender_type'] === 'customer_service'));
+
+        $this->postJson("/api/support-chats/{$chatToken}/messages", [
+            'message' => 'Terima kasih atas penjelasannya Kak!',
+        ])->assertStatus(201);
+
+        // CS marks conversation resolved
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->postJson("/api/cs/chats/{$chatId}/resolve")
+            ->assertStatus(200)
+            ->assertJsonPath('data.chat.status', 'resolved');
+
+        // CS cannot create CS agents; only Superadmin can manage CS team accounts
+        $this->withHeader('Authorization', "Bearer {$csToken}")
+            ->getJson('/api/admin/cs-agents')
+            ->assertStatus(403);
+
+        $superLogin = $this->postJson('/api/login', [
+            'email' => 'superadmin@pos.id',
+            'password' => 'password123',
+        ])->assertStatus(200);
+        $superToken = $superLogin->json('data.token');
+
+        $this->app['auth']->forgetGuards();
+        $newAgentRes = $this->withHeader('Authorization', "Bearer {$superToken}")
+            ->postJson('/api/admin/cs-agents', [
+                'name' => 'Dewi CS TANDHA',
+                'email' => 'dewi.cs@pos.id',
+                'phone' => '081122334455',
+                'password' => 'secret123',
+            ])
+            ->assertStatus(201);
+        $newAgentId = $newAgentRes->json('data.id');
+        $this->assertSame('customer_service', $newAgentRes->json('data.role'));
+
+        $this->withHeader('Authorization', "Bearer {$superToken}")
+            ->postJson("/api/admin/cs-agents/{$newAgentId}/toggle")
+            ->assertStatus(200)
+            ->assertJsonPath('data.is_active', false);
+
+        $apkRes = $this->get('/download/cs-apk');
+        $this->assertTrue(in_array($apkRes->getStatusCode(), [200, 302], true));
+
+        // Chats older than 1 day (24 hours) are automatically pruned along with their child messages
+        $staleChat = SupportChat::create([
+            'session_token' => bin2hex(random_bytes(16)),
+            'visitor_name' => 'Stale Visitor',
+            'status' => 'active_cs',
+            'last_message_at' => now()->subHours(25),
+        ]);
+        SupportChatMessage::create([
+            'support_chat_id' => $staleChat->id,
+            'sender_type' => 'visitor',
+            'sender_name' => 'Stale Visitor',
+            'message' => 'Old message > 24h',
+        ]);
+
+        // Direct poll on expired chat deletes it immediately and returns 404
+        $this->getJson("/api/support-chats/{$staleChat->session_token}/messages")->assertStatus(404);
+        $this->assertNull(SupportChat::find($staleChat->id));
+        $this->assertSame(0, SupportChatMessage::where('support_chat_id', $staleChat->id)->count());
+
+        // Artisan prune command removes any remaining >24h chats while keeping active <24h chat
+        $staleChat2 = SupportChat::create([
+            'session_token' => bin2hex(random_bytes(16)),
+            'visitor_name' => 'Batch Stale Visitor',
+            'status' => 'resolved',
+            'last_message_at' => now()->subHours(26),
+        ]);
+        SupportChatMessage::create([
+            'support_chat_id' => $staleChat2->id,
+            'sender_type' => 'visitor',
+            'sender_name' => 'Batch Stale Visitor',
+            'message' => 'Batch old message',
+        ]);
+
+        $this->artisan('cs:prune-expired')->assertExitCode(0);
+        $this->assertNull(SupportChat::find($staleChat2->id));
+        $this->assertSame(0, SupportChatMessage::where('support_chat_id', $staleChat2->id)->count());
+        $this->assertNotNull(SupportChat::find($chatId));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_offhours_cs_chat_is_held_until_next_opening_hour_and_survives_weekend(): void
+    {
+        try {
+            $this->seed(DatabaseSeeder::class);
+
+            $csLogin = $this->postJson('/api/login', [
+                'email' => 'cs@pos.id',
+                'password' => 'password123',
+                'app_context' => 'web',
+            ])->assertStatus(200);
+            $csToken = $csLogin->json('data.token');
+
+            // 1. Friday 18:20 WIB (outside 08:30-17:30) -> chat must be held until Saturday 08:30 WIB
+            Carbon::setTestNow(Carbon::create(2026, 12, 4, 18, 20, 0, 'Asia/Jakarta'));
+
+            $hoursRes = $this->getJson('/api/support-chats/hours')->assertStatus(200);
+            $hoursRes->assertJsonPath('data.is_open', false);
+            $hoursRes->assertJsonPath('data.next_open_short', 'Besok 08.30 WIB');
+
+            $sessionRes = $this->postJson('/api/support-chats/session', [
+                'source_page' => '/login',
+            ])->assertStatus(200);
+            $token1 = $sessionRes->json('data.chat.session_token');
+
+            $escRes = $this->postJson("/api/support-chats/{$token1}/escalate", [
+                'visitor_name' => 'Budi Santoso',
+                'visitor_contact' => 'budi@toko.id',
+                'question' => 'Apakah bisa bantu aktivasi malam ini?',
+                'source_page' => '/login',
+            ])->assertStatus(201);
+
+            $heldId = $escRes->json('data.chat.id');
+            $this->assertSame('queued_offhours', $escRes->json('data.chat.status'));
+            $this->assertNotEmpty($escRes->json('data.chat.queued_until'));
+            $this->assertSame(
+                Carbon::create(2026, 12, 5, 8, 30, 0, 'Asia/Jakarta')->toIso8601String(),
+                Carbon::parse($escRes->json('data.chat.queued_until'))->setTimezone('Asia/Jakarta')->toIso8601String()
+            );
+
+            // CS notification summary MUST stay quiet (0) during off-hours
+            $this->app['auth']->forgetGuards();
+            $offHoursSummary = $this->withHeader('Authorization', "Bearer {$csToken}")
+                ->getJson('/api/cs/notifications/summary')
+                ->assertStatus(200);
+            $this->assertSame(0, $offHoursSummary->json('data.waiting_count'));
+            $this->assertSame(0, $offHoursSummary->json('data.open_count'));
+            $this->assertNull($offHoursSummary->json('data.latest_visitor_message'));
+
+            // Follow-up message off-hours stays queued_offhours
+            $this->app['auth']->forgetGuards();
+            $followRes = $this->postJson("/api/support-chats/{$token1}/messages", [
+                'message' => 'Tolong kabari ya besok pagi.',
+            ])->assertStatus(201);
+            $this->assertSame('queued_offhours', $followRes->json('data.chat.status'));
+
+            // 2. Saturday 08:31 WIB -> opening hour arrives, held chat auto-releases & triggers CS notification
+            Carbon::setTestNow(Carbon::create(2026, 12, 5, 8, 31, 0, 'Asia/Jakarta'));
+            $this->app['auth']->forgetGuards();
+            $morningSummary = $this->withHeader('Authorization', "Bearer {$csToken}")
+                ->getJson('/api/cs/notifications/summary')
+                ->assertStatus(200);
+            $this->assertGreaterThanOrEqual(1, $morningSummary->json('data.waiting_count'));
+            $this->assertSame($heldId, $morningSummary->json('data.latest_visitor_message.chat_id'));
+            $this->assertSame('waiting_cs', SupportChat::findOrFail($heldId)->status);
+            $this->assertNull(SupportChat::findOrFail($heldId)->queued_until);
+
+            // 3. Saturday 19:00 WIB -> Sunday closed -> held until Monday 08:30 WIB (~37.5h) and NOT pruned early
+            Carbon::setTestNow(Carbon::create(2026, 12, 5, 19, 0, 0, 'Asia/Jakarta'));
+            $satSession = $this->postJson('/api/support-chats/session', ['source_page' => '/fitur'])->assertStatus(200);
+            $satToken = $satSession->json('data.chat.session_token');
+            $satEsc = $this->postJson("/api/support-chats/{$satToken}/escalate", [
+                'visitor_name' => 'Siti Aminah',
+                'visitor_contact' => '0812999888',
+                'question' => 'Pertanyaan Sabtu malam',
+                'source_page' => '/fitur',
+            ])->assertStatus(201);
+            $satId = $satEsc->json('data.chat.id');
+            $this->assertSame('queued_offhours', $satEsc->json('data.chat.status'));
+            $this->assertSame('Senin 08.30 WIB', $satEsc->json('data.chat.support_hours.next_open_short'));
+
+            // Sunday 20:00 WIB (>24h after Saturday evening, still waiting for Monday 08:30) -> must survive prune
+            Carbon::setTestNow(Carbon::create(2026, 12, 6, 20, 0, 0, 'Asia/Jakarta'));
+            $this->artisan('cs:prune-expired')->assertExitCode(0);
+            $this->assertNotNull(SupportChat::find($satId));
+
+            // Monday 08:31 WIB -> automatically promoted to waiting_cs
+            Carbon::setTestNow(Carbon::create(2026, 12, 7, 8, 31, 0, 'Asia/Jakarta'));
+            $this->getJson("/api/support-chats/{$satToken}/messages?peek=1")
+                ->assertStatus(200)
+                ->assertJsonPath('data.chat.status', 'waiting_cs');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

@@ -1,8 +1,8 @@
 {
   "id": "/pos?app=kasir",
-  "name": "Tandha POS Kasir",
-  "short_name": "Tandha Kasir",
-  "description": "Aplikasi Point of Sale Kasir Multi-Outlet — Tandha by SEKA GROUP",
+  "name": "TANDHA POS Kasir",
+  "short_name": "TANDHA Kasir",
+  "description": "Aplikasi Point of Sale Kasir Multi-Outlet — TANDHA by SEKA GROUP",
   "start_url": "/pos?app=kasir",
   "scope": "/",
   "display": "standalone",

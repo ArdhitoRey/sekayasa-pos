@@ -1,6 +1,6 @@
 @extends('layouts.site')
 
-@section('title', 'Harga & Paket Sewa — Tandha by SEKA GROUP')
+@section('title', 'Harga & Paket Sewa — TANDHA by SEKA GROUP')
 
 @section('content')
 
@@ -8,7 +8,7 @@
 <section class="inner-header">
     <div class="container inner-header-grid reveal-on-scroll is-visible">
         <div>
-            <span class="section-index section-index-light">Harga &amp; Paket Tandha POS</span>
+            <span class="section-index section-index-light">Harga &amp; Paket TANDHA POS</span>
             <h1>Paket langganan bulanan yang jelas — lengkap dengan dukungan konsultasi penambahan fitur.</h1>
         </div>
         <p>
@@ -22,7 +22,7 @@
     <div class="container">
         <div class="stage-top-bar reveal-on-scroll">
             <div>
-                <span class="section-index">Paket Template Tandha Siap Pakai</span>
+                <span class="section-index">Paket Template TANDHA Siap Pakai</span>
                 <h2 class="split-title" style="margin-bottom: 0;">Tiga skala paket untuk UMKM hingga jaringan cabang.</h2>
             </div>
             <span class="text-xs text-[#3D544E] bg-white border border-[rgba(13,38,32,0.14)] px-3.5 py-2 rounded-[8px]">
@@ -114,7 +114,7 @@
 <section class="full-stage stage-alt" id="custom" style="padding: 5rem 0;">
     <div class="container asymmetric-split">
         <div class="split-left reveal-on-scroll">
-            <span class="section-index">Konsultasi &amp; Update Fitur Tandha by SEKA GROUP</span>
+            <span class="section-index">Konsultasi &amp; Update Fitur TANDHA by SEKA GROUP</span>
             <h2 class="split-title">Butuh fitur tambahan atau penyesuaian khusus di luar template?</h2>
             <p class="split-desc mb-6">
                 Anda dapat mengajukan konsultasi penambahan fitur kapan saja — baik sebelum maupun setelah berlangganan — langsung terhubung ke WhatsApp tim SEKA GROUP.
@@ -136,7 +136,7 @@
             <div class="step-card reveal-on-scroll delay-3">
                 <span class="step-num">Proposal SOW</span>
                 <h3>Penawaran biaya tetap &amp; uji UAT sebelum Go-Live</h3>
-                <p>Biaya pengembangan satu kali dan dukungan bulanan disepakati di muka setelah sesi konsultasi di akun Tandha Anda.</p>
+                <p>Biaya pengembangan satu kali dan dukungan bulanan disepakati di muka setelah sesi konsultasi di akun TANDHA Anda.</p>
             </div>
         </div>
     </div>

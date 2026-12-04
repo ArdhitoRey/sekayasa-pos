@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Tandha by SEKA GROUP — Aplikasi Kasir, Stok Cabang & Solusi POS Bisnis')</title>
+    <title>@yield('title', 'TANDHA by SEKA GROUP — Aplikasi Kasir, Stok Cabang & Solusi POS Bisnis')</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/tandha-icon-192.png?v=5">
     <link rel="icon" type="image/svg+xml" href="/assets/Logo%20Tandha.svg?v=5">
     <link rel="shortcut icon" href="/favicon.ico?v=5">
@@ -61,9 +61,9 @@
     <div x-data="siteHeaderAuth()" x-init="initAuth()" @click.outside="mobileNavOpen = false">
         <header class="site-nav">
             <div class="container nav-inner">
-                <a href="/" class="nav-brand" aria-label="Tandha by SEKA GROUP Beranda">
-                    <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="nav-logo-mark">
-                    <img src="/assets/tandha-text.svg" alt="Tandha by SEKA GROUP" class="nav-logo-text">
+                <a href="/" class="nav-brand" aria-label="TANDHA by SEKA GROUP Beranda">
+                    <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="nav-logo-mark">
+                    <img src="/assets/tandha-text.svg" alt="TANDHA by SEKA GROUP" class="nav-logo-text">
                 </a>
 
                 <nav class="nav-links" aria-label="Menu Utama">
@@ -141,21 +141,21 @@
             <div class="footer-top">
                 <div>
                     <a href="/" class="nav-brand">
-                        <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="nav-logo-mark">
-                        <img src="/assets/tandha-text.svg" alt="Tandha by SEKA GROUP" class="nav-logo-text">
+                        <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="nav-logo-mark">
+                        <img src="/assets/tandha-text.svg" alt="TANDHA by SEKA GROUP" class="nav-logo-text">
                     </a>
                     <p class="footer-desc">
-                        Tandha by SEKA GROUP — Aplikasi kasir Point of Sale, manajemen stok multi-outlet, dan layanan konsultasi alur POS bisnis.
+                        TANDHA by SEKA GROUP — Aplikasi kasir Point of Sale, manajemen stok multi-outlet, dan layanan konsultasi alur POS bisnis.
                     </p>
                 </div>
 
                 <div class="footer-col">
-                    <h4>Produk Tandha</h4>
+                    <h4>Produk TANDHA</h4>
                     <ul>
                         <li><a href="/">Beranda</a></li>
                         <li><a href="/fitur">Fitur Aplikasi POS</a></li>
                         <li><a href="/harga">Harga &amp; Paket Sewa</a></li>
-                        <li><a href="/about">Tentang Tandha</a></li>
+                        <li><a href="/about">Tentang TANDHA</a></li>
                     </ul>
                 </div>
 
@@ -181,7 +181,7 @@
             </div>
 
             <div class="footer-bottom">
-                <span>© 2026 Tandha POS — Product by SEKA GROUP, Surabaya.</span>
+                <span>© 2026 TANDHA POS — Product by SEKA GROUP, Surabaya.</span>
                 <span>Point of Sale &amp; Multi-Outlet Inventory Platform</span>
             </div>
         </div>
@@ -303,6 +303,7 @@
             }
         });
     </script>
+    @include('partials.tandha-chatbot')
     @stack('scripts')
 </body>
 </html>

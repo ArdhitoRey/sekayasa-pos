@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Pemilik & Admin — Tandha by SEKA GROUP')
+@section('title', 'Dashboard Pemilik & Admin — TANDHA by SEKA GROUP')
 
 @section('content')
 <style>
@@ -21,11 +21,11 @@
     <!-- Branded Initial Boot Loader -->
     <div x-show="isBooting" x-transition.opacity.duration.200ms class="fixed inset-0 z-[90] bg-slate-50/95 backdrop-blur-xs flex flex-col items-center justify-center gap-3">
         <div class="w-12 h-12 rounded-xl bg-[#0D2620] border border-emerald-500/30 flex items-center justify-center p-2.5 shadow-sm">
-            <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-full h-full object-contain animate-pulse">
+            <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain animate-pulse">
         </div>
         <div class="flex items-center gap-2 text-xs font-semibold text-[#0D2620]">
             <svg class="w-4 h-4 animate-spin text-[#0D7A5F]" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"/></svg>
-            <span>Memuat Panel Manajemen Tandha...</span>
+            <span>Memuat Panel Manajemen TANDHA...</span>
         </div>
     </div>
 
@@ -40,12 +40,12 @@
         <div class="p-4 sm:p-5 border-b border-slate-800/90 shrink-0 flex items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-3 min-w-0 flex-1">
                 <div class="w-8 h-8 rounded-lg bg-[#143B32] border border-emerald-500/25 flex items-center justify-center p-1.5 shrink-0">
-                    <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-full h-full object-contain">
+                    <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain">
                 </div>
                 <div class="min-w-0 leading-none">
                     <span class="text-[11px] font-extrabold text-white tracking-[0.08em] uppercase block">TANDHA</span>
                     <span class="text-[9px] font-bold text-emerald-400 tracking-[0.08em] block mt-0.5">by SEKA GROUP</span>
-                    <h1 class="text-xs font-semibold text-slate-300 mt-1 truncate" x-text="user.role === 'superadmin' ? 'Platform Monitoring Pusat' : (business.name || 'Manajemen Bisnis')"></h1>
+                    <h1 class="text-xs font-semibold text-slate-300 mt-1 truncate" x-text="user.role === 'superadmin' ? 'Platform Monitoring Pusat' : (user.role === 'customer_service' ? 'Layanan Customer Service' : (business.name || 'Manajemen Bisnis'))"></h1>
                 </div>
             </a>
             <button type="button" @click="mobileMenuOpen = false" aria-label="Tutup menu"
@@ -55,7 +55,7 @@
         </div>
 
         <!-- Custom Designed Outlet Switcher Dropdown (Unlocked workspaces only) -->
-        <div x-show="user.role !== 'superadmin' && hasUnlockedWorkspace" class="p-4 border-b border-slate-800/90 shrink-0 relative" @click.outside="if (openDropdown === 'outlet') openDropdown = null">
+        <div x-show="user.role !== 'superadmin' && user.role !== 'customer_service' && hasUnlockedWorkspace" class="p-4 border-b border-slate-800/90 shrink-0 relative" @click.outside="if (openDropdown === 'outlet') openDropdown = null">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Outlet Aktif</label>
             <button type="button" @click="toggleDropdown('outlet')"
                 class="w-full px-3 py-2 bg-[#162B25] border border-slate-700 hover:border-emerald-500/60 rounded-md text-xs font-medium text-white flex items-center justify-between gap-2 transition">
@@ -82,7 +82,7 @@
 
         <!-- Scrollable Menu Items -->
         <nav class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 space-y-1 text-xs font-medium">
-            <template x-if="user.role !== 'superadmin'">
+            <template x-if="user.role !== 'superadmin' && user.role !== 'customer_service'">
                 <div class="space-y-1">
                     <!-- Operasional & Laporan (Terbuka setelah berlangganan aktif) -->
                     <div x-show="hasUnlockedWorkspace" class="space-y-1">
@@ -158,6 +158,10 @@
                         <span class="flex items-center gap-2.5 truncate"><i data-lucide="bug" class="w-4 h-4 shrink-0 text-emerald-400"></i> Error &amp; Aktivitas</span>
                         <span x-show="(adminMetrics.error_log_count || 0) > 0" class="text-[10px] px-1.5 py-0.5 rounded font-tabular bg-rose-500/20 text-rose-300" x-text="adminMetrics.error_log_count"></span>
                     </button>
+                    <button @click="setTab('cs_inbox')" :class="tab === 'cs_inbox' ? 'bg-[#1B332C] text-white font-semibold border-l-2 border-emerald-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md transition">
+                        <span class="flex items-center gap-2.5 truncate"><i data-lucide="headphones" class="w-4 h-4 shrink-0 text-emerald-400"></i> Live Chat CS</span>
+                        <span x-show="(csCounts.waiting || 0) > 0" class="text-[10px] px-1.5 py-0.5 rounded font-tabular bg-amber-400/20 text-amber-300" x-text="csCounts.waiting"></span>
+                    </button>
 
                     <!-- Quick Jump Klien di Sidebar (Scrollable saat klien banyak) -->
                     <div x-show="adminBusinesses.length > 0" class="pt-4 mt-3 border-t border-slate-800 space-y-1">
@@ -171,6 +175,25 @@
                             </button>
                         </template>
                     </div>
+                </div>
+            </template>
+
+            <!-- Dedicated Customer Service Sidebar Menu -->
+            <template x-if="user.role === 'customer_service'">
+                <div class="space-y-1">
+                    <div class="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Meja Bantuan Live</div>
+                    <button @click="setCsFilter('open')" :class="tab === 'cs_inbox' && csFilter === 'open' ? 'bg-[#1B332C] text-white font-semibold border-l-2 border-emerald-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md transition">
+                        <span class="flex items-center gap-2.5 truncate"><i data-lucide="inbox" class="w-4 h-4 shrink-0 text-emerald-400"></i> Chat Aktif &amp; Antrean</span>
+                        <span x-show="(csCounts.open || 0) > 0" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-tabular" x-text="csCounts.open"></span>
+                    </button>
+                    <button @click="setCsFilter('waiting_cs')" :class="tab === 'cs_inbox' && csFilter === 'waiting_cs' ? 'bg-[#1B332C] text-white font-semibold border-l-2 border-amber-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md transition">
+                        <span class="flex items-center gap-2.5 truncate"><i data-lucide="clock" class="w-4 h-4 shrink-0 text-amber-400"></i> Menunggu Balasan</span>
+                        <span x-show="(csCounts.waiting || 0) > 0" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-tabular" x-text="csCounts.waiting"></span>
+                    </button>
+                    <button @click="setCsFilter('resolved')" :class="tab === 'cs_inbox' && csFilter === 'resolved' ? 'bg-[#1B332C] text-white font-semibold border-l-2 border-emerald-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md transition">
+                        <span class="flex items-center gap-2.5 truncate"><i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-slate-400"></i> Riwayat Selesai</span>
+                        <span x-show="(csCounts.resolved || 0) > 0" class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-tabular" x-text="csCounts.resolved"></span>
+                    </button>
                 </div>
             </template>
         </nav>
@@ -220,7 +243,7 @@
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                 </button>
                 <div class="min-w-0">
-                    <div class="text-[10px] sm:text-[11px] font-semibold text-[#0D7A5F] uppercase tracking-wider truncate" x-text="user.role === 'superadmin' ? 'Platform Super Admin' : 'Panel Manajemen'"></div>
+                    <div class="text-[10px] sm:text-[11px] font-semibold text-[#0D7A5F] uppercase tracking-wider truncate" x-text="user.role === 'superadmin' ? 'Platform Super Admin' : (user.role === 'customer_service' ? 'Customer Service TANDHA' : 'Panel Manajemen')"></div>
                     <h2 class="text-sm sm:text-lg font-bold text-[#0D2620] truncate" x-text="activeHeaderTitle"></h2>
                 </div>
             </div>
@@ -270,7 +293,7 @@
         <div class="flex-1 min-h-0 flex flex-col p-3.5 sm:p-6 gap-3 sm:gap-4 overflow-hidden">
 
             <!-- Store Owner / Admin Area (Fixed viewport shell so tables scroll inside cards only) -->
-            <div x-show="tab !== 'admin_platform'" class="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden" x-cloak>
+            <div x-show="tab !== 'admin_platform' && tab !== 'cs_inbox'" class="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden" x-cloak>
 
             <!-- Client Subscription Expiry / Activation Notice (Refined Architectural Alert Card) -->
             <template x-if="user.role === 'owner' && business.subscription_summary && ['expiring_soon', 'expired', 'none'].includes(business.subscription_summary.lifecycle_status) && tab !== 'billing'">
@@ -298,7 +321,7 @@
                             </div>
                             <p class="text-[11px] text-slate-600 leading-relaxed"
                                 x-text="business.subscription_summary.lifecycle_status === 'none'
-                                    ? 'Aktifkan paket Tandha POS untuk membuka modul kasir cabang, stok, laporan laba, staf, dan pemasangan aplikasi kasir.'
+                                    ? 'Aktifkan paket TANDHA POS untuk membuka modul kasir cabang, stok, laporan laba, staf, dan pemasangan aplikasi kasir.'
                                     : (business.subscription_summary.lifecycle_status === 'expired'
                                         ? 'Perpanjang paket langganan Anda untuk membuka kembali seluruh modul operasional cabang.'
                                         : ('Berlaku s.d. ' + business.subscription_summary.expires_at_formatted + '. Perpanjang lebih awal agar operasional kasir tetap berjalan lancar.'))"></p>
@@ -2254,7 +2277,7 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                         <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-[#0D2620]" x-text="business.service_type === 'template_saas' ? 'Perpanjang atau Upgrade Paket Langganan' : 'Pilih Paket &amp; Durasi Berlangganan Tandha POS'"></h3>
+                            <h3 class="text-sm font-bold text-[#0D2620]" x-text="business.service_type === 'template_saas' ? 'Perpanjang atau Upgrade Paket Langganan' : 'Pilih Paket &amp; Durasi Berlangganan TANDHA POS'"></h3>
                             <p class="text-[11px] text-slate-500 mt-0.5">Pilih kapasitas cabang beserta fleksibilitas durasi berlangganan mulai 1 bulan hingga 3 tahun.</p>
                         </div>
                         <span class="px-2.5 py-1 bg-[#E6F4EF] text-[#0D7A5F] text-[11px] font-semibold rounded-md">Nota Lunas Otomatis Tersedia</span>
@@ -2309,7 +2332,10 @@
                         <div class="space-y-0.5 min-w-0 flex-1">
                             <div class="text-[11px] text-slate-500" x-text="'Ringkasan: ' + selectedPlanSummaryText + ' · Durasi ' + selectedBillingPeriodLabel"></div>
                             <div class="text-lg font-extrabold font-tabular text-[#0D2620]" x-text="'Total: ' + formatRupiah(computedBillingAmount)"></div>
-                            <div class="text-[11px] text-slate-500">Payment gateway Midtrans sedang dalam pengajuan. Tagihan tercatat langsung untuk aktivasi oleh tim Admin.</div>
+                            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span>Payment gateway Midtrans sedang dalam pengajuan. Tagihan tercatat langsung untuk aktivasi oleh tim Admin.</span>
+                                <a href="https://wa.me/{{ preg_replace('/\D+/', '', (string) config('services.whatsapp.sekayasa_number', '628970864932')) }}?text={{ rawurlencode('Halo Tim TANDHA by SEKA GROUP, saya ingin bertanya seputar paket langganan & pembayaran TANDHA POS.') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0D7A5F] hover:underline">Tanya Admin TANDHA (WhatsApp) →</a>
+                            </div>
                         </div>
                         <button type="button" @click="rentTemplateAction()" :disabled="submittingRent || !selectedPlanId"
                             class="w-full sm:w-auto justify-center px-5 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] disabled:opacity-50 text-white rounded-md text-xs font-bold transition inline-flex items-center gap-2 shrink-0">
@@ -2466,10 +2492,15 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
                         <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-[#0D2620]">Konsultasi &amp; Penambahan Fitur Khusus Tandha</h3>
+                            <h3 class="text-sm font-bold text-[#0D2620]">Konsultasi &amp; Penambahan Fitur Khusus TANDHA</h3>
                             <p class="text-[11px] text-slate-500 mt-0.5">Jadwalkan diskusi minimal 3 hari sebelumnya untuk penyesuaian alur usaha atau fitur tambahan, terhubung langsung dengan tim SEKA GROUP.</p>
                         </div>
-                        <span class="px-2.5 py-1 bg-[#0D2620] text-[#34D399] text-[11px] font-semibold rounded-md">Terhubung ke WhatsApp SEKA GROUP</span>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <a href="https://wa.me/{{ preg_replace('/\D+/', '', (string) config('services.whatsapp.sekayasa_number', '628970864932')) }}?text={{ rawurlencode('Halo Tim TANDHA by SEKA GROUP, saya ingin bertanya seputar penggunaan & fitur TANDHA POS.') }}" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0D2620] hover:bg-[#143B32] text-[#34D399] text-[11px] font-bold rounded-md transition">
+                                Chat WhatsApp TANDHA (Tanya Cepat) →
+                            </a>
+                        </div>
                     </div>
 
                     <!-- Notice when active submission already exists (Refined Architectural Alert Card — Single Primary CTA) -->
@@ -2888,7 +2919,7 @@
                     <div class="flex-1 min-h-[320px] lg:min-h-0 flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden">
                         <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
                             <div>
-                                <h3 class="text-xs font-bold text-slate-900">Pengingat Konsultasi &amp; Request Penambahan Fitur Software Tandha</h3>
+                                <h3 class="text-xs font-bold text-slate-900">Pengingat Konsultasi &amp; Request Penambahan Fitur Software TANDHA</h3>
                                 <p class="text-[11px] text-slate-500" x-text="consultPaginationRangeLabel"></p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
@@ -3170,9 +3201,229 @@
                 </div>
             </div>
 
+            <!-- =========================================================
+                 CUSTOMER SERVICE & SUPERADMIN: IN-SYSTEM LIVE CHAT INBOX
+                 ========================================================= -->
+            <div x-show="tab === 'cs_inbox'" class="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" x-cloak>
+                <!-- Top Summary & Superadmin Agent Action -->
+                <div class="shrink-0 flex flex-wrap items-center justify-between gap-3">
+                    <div class="grid grid-cols-3 gap-2.5 flex-1 min-w-[260px]">
+                        <div class="bg-white px-3.5 py-2.5 rounded-lg border border-amber-200/80 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase text-amber-700">Menunggu CS</div>
+                                <div class="text-lg font-extrabold font-tabular text-amber-800" x-text="csCounts.waiting || 0"></div>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        </div>
+                        <div class="bg-white px-3.5 py-2.5 rounded-lg border border-emerald-200/80 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase text-[#0D7A5F]">Sedang Ditangani</div>
+                                <div class="text-lg font-extrabold font-tabular text-[#0D2620]" x-text="csCounts.active || 0"></div>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <div class="bg-white px-3.5 py-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase text-slate-500">Selesai</div>
+                                <div class="text-lg font-extrabold font-tabular text-slate-800" x-text="csCounts.resolved || 0"></div>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" @click="requestCsNotificationPermission()"
+                            class="px-3 py-2 rounded-lg border text-xs font-bold transition inline-flex items-center gap-1.5"
+                            :class="csNotifPermission === 'granted' ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'">
+                            <span class="w-2 h-2 rounded-full" :class="csNotifPermission === 'granted' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
+                            <span x-text="hasAndroidCsBridge ? 'Notifikasi HP: Aktif' : (csNotifPermission === 'granted' ? 'Notifikasi Web: Aktif' : 'Aktifkan Notifikasi')"></span>
+                        </button>
+                        <button x-show="!hasAndroidCsBridge" type="button" @click="downloadCsApk()"
+                            class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+                            <span>Download APK CS</span>
+                        </button>
+                        <button x-show="hasAndroidCsBridge" type="button" @click="openApkServerSettings()"
+                            class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            Atur Server APK
+                        </button>
+                        <button x-show="user.role === 'superadmin'" type="button" @click="openCsAgentModal()"
+                            class="px-3.5 py-2 rounded-lg bg-[#0D2620] hover:bg-[#143B32] text-[#34D399] text-xs font-bold transition">
+                            + Kelola User Customer Service
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Two-Pane Live Chat Workspace -->
+                <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:overflow-hidden">
+                    <!-- Left Pane: Queue List -->
+                    <div class="lg:col-span-5 xl:col-span-4 flex flex-col min-h-[280px] lg:min-h-0 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="p-3 border-b border-slate-200 space-y-2 shrink-0 bg-[#F8FBFA]">
+                            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                                <button type="button" @click="setCsFilter('open')" :class="csFilter === 'open' ? 'bg-[#0D7A5F] text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-2.5 py-1 rounded-md transition">Aktif (<span x-text="csCounts.open || 0"></span>)</button>
+                                <button type="button" @click="setCsFilter('waiting_cs')" :class="csFilter === 'waiting_cs' ? 'bg-amber-600 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-2.5 py-1 rounded-md transition">Menunggu (<span x-text="csCounts.waiting || 0"></span>)</button>
+                                <button type="button" @click="setCsFilter('queued_offhours')" :class="csFilter === 'queued_offhours' ? 'bg-amber-800 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-2.5 py-1 rounded-md transition">Ditahan (<span x-text="csCounts.queued || 0"></span>)</button>
+                                <button type="button" @click="setCsFilter('resolved')" :class="csFilter === 'resolved' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-2.5 py-1 rounded-md transition">Selesai</button>
+                                <button type="button" @click="setCsFilter('all')" :class="csFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-2.5 py-1 rounded-md transition">Semua</button>
+                            </div>
+                            <input type="text" x-model="csSearch" @input.debounce.300ms="loadCsChats()" placeholder="Cari nama pengunjung / pertanyaan..."
+                                class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#0D7A5F]">
+                        </div>
+
+                        <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+                            <template x-for="chat in csChats" :key="'csq-' + chat.id">
+                                <button type="button" @click="openCsChat(chat.id)"
+                                    class="w-full text-left p-3.5 hover:bg-[#F4FAF7] transition space-y-1.5"
+                                    :class="activeCsChat && activeCsChat.id === chat.id ? 'bg-[#E6F4EF]/75 border-l-4 border-[#0D7A5F]' : ''">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-[#0D2620] truncate" x-text="chat.visitor_name"></span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span x-show="chat.unread_for_cs > 0" class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9.5px] font-bold" x-text="chat.unread_for_cs + ' baru'"></span>
+                                            <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase"
+                                                :class="chat.status === 'waiting_cs' ? 'bg-amber-100 text-amber-800' : (chat.status === 'queued_offhours' ? 'bg-amber-50 text-amber-800 border border-amber-200' : (chat.status === 'active_cs' ? 'bg-emerald-100 text-[#0D7A5F]' : 'bg-slate-100 text-slate-600'))"
+                                                x-text="chat.status === 'waiting_cs' ? 'Menunggu' : (chat.status === 'queued_offhours' ? 'Ditahan' : (chat.status === 'active_cs' ? 'Aktif' : 'Selesai'))"></span>
+                                        </div>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate" x-text="(chat.business_name ? chat.business_name + ' · ' : '') + (chat.visitor_contact || '-') + (chat.source_page ? ' · ' + chat.source_page : '')"></div>
+                                    <div class="text-[11.5px] text-slate-700 truncate" x-text="(chat.latest_message && chat.latest_message.message) || chat.subject || '-'"></div>
+                                </button>
+                            </template>
+                            <div x-show="!csLoadingChats && csChats.length === 0" class="p-8 text-center text-xs text-slate-400">
+                                Belum ada chat pengunjung pada filter ini.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Pane: Active Thread & CS Reply -->
+                    <div class="lg:col-span-7 xl:col-span-8 flex flex-col min-h-[360px] lg:min-h-0 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <template x-if="!activeCsChat">
+                            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 space-y-2">
+                                <div class="w-12 h-12 rounded-2xl bg-[#E6F4EF] text-[#0D7A5F] flex items-center justify-center">
+                                    <i data-lucide="message-circle" class="w-6 h-6"></i>
+                                </div>
+                                <div class="text-sm font-bold text-[#0D2620]">Pilih Percakapan dari Antrean</div>
+                                <p class="text-xs text-slate-500 max-w-md">Semua pertanyaan pengunjung &amp; klien dari widget chatbot TANDHA masuk ke inbox ini. Jawab langsung di sini secara real-time (jalur WhatsApp tetap dikhususkan untuk Konsultasi Custom).</p>
+                            </div>
+                        </template>
+
+                        <template x-if="activeCsChat">
+                            <div class="flex-1 min-h-0 flex flex-col">
+                                <!-- Thread Header -->
+                                <div class="shrink-0 px-4 py-3 border-b border-slate-200 bg-[#F8FBFA] flex flex-wrap items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm font-bold text-[#0D2620] truncate" x-text="activeCsChat.visitor_name"></span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                                :class="activeCsChat.status === 'waiting_cs' ? 'bg-amber-100 text-amber-800' : (activeCsChat.status === 'queued_offhours' ? 'bg-amber-50 text-amber-800 border border-amber-200' : (activeCsChat.status === 'active_cs' ? 'bg-emerald-100 text-[#0D7A5F]' : 'bg-slate-200 text-slate-700'))"
+                                                x-text="activeCsChat.status === 'waiting_cs' ? 'Menunggu Balasan CS' : (activeCsChat.status === 'queued_offhours' ? 'Ditahan (Luar Jam CS)' : (activeCsChat.status === 'active_cs' ? ('Ditangani: ' + (activeCsChat.assigned_cs_name || user.name)) : 'Selesai'))"></span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5 truncate" x-text="'Kontak: ' + (activeCsChat.visitor_contact || '-') + (activeCsChat.business_name ? ' · Bisnis: ' + activeCsChat.business_name : '') + (activeCsChat.source_page ? ' · Halaman: ' + activeCsChat.source_page : '')"></div>
+                                    </div>
+                                    <button x-show="activeCsChat.status !== 'resolved'" type="button" @click="resolveCsChat(activeCsChat.id)" :disabled="csResolving"
+                                        class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition shrink-0">
+                                        ✓ Tandai Selesai
+                                    </button>
+                                </div>
+
+                                <!-- Messages Transcript -->
+                                <div id="cs-inbox-thread-scroll" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-[#F3F8F6] custom-scrollbar">
+                                    <template x-for="m in activeCsMessages" :key="'cth-' + m.id">
+                                        <div class="flex flex-col gap-1" :class="m.sender_type === 'customer_service' ? 'items-end' : 'items-start'">
+                                            <div class="flex items-center gap-1.5 px-1 text-[10px] font-bold"
+                                                :class="m.sender_type === 'customer_service' ? 'text-[#0D7A5F]' : 'text-slate-500'">
+                                                <span x-text="m.sender_type === 'customer_service' ? ('CS TANDHA · ' + m.sender_name) : (m.sender_type === 'bot' ? m.sender_name : ('Pengunjung · ' + m.sender_name))"></span>
+                                                <span class="font-normal text-slate-400" x-text="formatDate(m.created_at)"></span>
+                                            </div>
+                                            <div class="max-w-[82%] px-3.5 py-2.5 rounded-xl text-xs leading-relaxed whitespace-pre-line break-words shadow-sm"
+                                                :class="m.sender_type === 'customer_service'
+                                                    ? 'bg-[#0D7A5F] text-white rounded-br-none font-medium'
+                                                    : (m.sender_type === 'bot' ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-white text-[#0D2620] border border-slate-200 rounded-bl-none')"
+                                                x-text="m.message"></div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Quick CS Reply Writing Templates & Live Typing Composer -->
+                                <div class="shrink-0 p-3 bg-white border-t border-slate-200 space-y-2">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Template Penulisan Balasan CS</span>
+                                            <span x-show="csIsTypingActive" class="inline-flex items-center gap-1 text-[10px] font-bold text-[#0D7A5F]">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
+                                                <span>Sedang mengetik (terlihat pengunjung)</span>
+                                            </span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <template x-for="tpl in csReplyTemplates" :key="'cstpl-' + tpl.id">
+                                                <button type="button" @click="applyCsReplyTemplate(tpl)"
+                                                    class="px-2.5 py-1 rounded-full bg-[#F2F7F5] hover:bg-[#0D7A5F] text-[10.5px] font-semibold text-[#0D7A5F] hover:text-white border border-[#0D7A5F]/20 transition"
+                                                    x-text="tpl.label"></button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <form @submit.prevent="sendCsReply()" class="flex items-end gap-2">
+                                        <textarea id="cs-inbox-reply-input" x-model="csReplyInput"
+                                            @input="onCsReplyInput()"
+                                            @blur="if (!(csReplyInput || '').trim()) pingCsTyping(false)"
+                                            @keydown.enter.exact.prevent="sendCsReply()" rows="2" maxlength="2500"
+                                            placeholder="Ketik balasan atau pilih template di atas... (Tekan Enter untuk kirim)"
+                                            class="flex-1 px-3.5 py-2 rounded-xl bg-[#F7FAF9] border border-slate-200 focus:bg-white focus:border-[#0D7A5F] text-xs text-[#0D2620] focus:outline-none resize-none"></textarea>
+                                        <button type="submit" :disabled="!csReplyInput.trim() || csSendingReply"
+                                            class="px-4 py-2.5 rounded-xl bg-[#0D7A5F] hover:bg-[#095C47] disabled:opacity-50 text-white text-xs font-bold transition shrink-0">
+                                            <span x-text="csSendingReply ? 'Mengirim...' : 'Kirim Balasan →'"></span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
     </main>
+
+    <!-- Superadmin Modal: Kelola User Customer Service -->
+    <div x-show="showCsAgentModal" @click.self="showCsAgentModal = false" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-lg w-full p-6 border space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-[#0D2620]">Kelola Akun Customer Service TANDHA</h3>
+                    <p class="text-[11px] text-slate-500">Tambahkan user ber-role <code class="px-1 py-0.5 bg-slate-200 rounded">customer_service</code> untuk menjawab chat pelanggan.</p>
+                </div>
+                <button type="button" @click="showCsAgentModal = false" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+            </div>
+
+            <form @submit.prevent="submitCsAgent()" class="p-3.5 bg-white rounded-lg border border-slate-200 space-y-2.5 text-xs">
+                <div class="font-bold text-[#0D2620]">Tambah Akun Customer Service Baru</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" x-model="newCsAgent.name" required placeholder="Nama Lengkap CS *" class="px-3 py-2 border border-slate-200 rounded-md">
+                    <input type="email" x-model="newCsAgent.email" required placeholder="Email Login *" class="px-3 py-2 border border-slate-200 rounded-md">
+                    <input type="text" x-model="newCsAgent.phone" placeholder="No. HP (Opsional)" class="px-3 py-2 border border-slate-200 rounded-md">
+                    <input type="password" x-model="newCsAgent.password" required minlength="6" placeholder="Password (min. 6) *" class="px-3 py-2 border border-slate-200 rounded-md">
+                </div>
+                <button type="submit" :disabled="isSaving" class="w-full py-2 rounded-md bg-[#0D7A5F] hover:bg-[#095C47] text-white font-bold transition">
+                    <span x-text="isSaving ? 'Menyimpan...' : '+ Buat User Customer Service'"></span>
+                </button>
+            </form>
+
+            <div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 max-h-56 overflow-y-auto custom-scrollbar text-xs">
+                <template x-for="ag in csAgentsList" :key="'csa-' + ag.id">
+                    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-[#0D2620] truncate" x-text="ag.name"></div>
+                            <div class="text-[11px] text-slate-500 truncate" x-text="ag.email + (ag.phone ? ' · ' + ag.phone : '')"></div>
+                        </div>
+                        <button type="button" @click="toggleCsAgent(ag.id)"
+                            class="px-2.5 py-1 rounded text-[10.5px] font-bold transition shrink-0"
+                            :class="ag.is_active ? 'bg-emerald-50 text-[#0D7A5F] hover:bg-emerald-100' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'"
+                            x-text="ag.is_active ? 'Aktif' : 'Nonaktif'"></button>
+                    </div>
+                </template>
+                <div x-show="csAgentsList.length === 0" class="p-4 text-center text-slate-400">Belum ada akun Customer Service.</div>
+            </div>
+        </div>
+    </div>
 
     <!-- Stock Adjustment Modal (Custom Dropdowns) -->
     <div x-show="showAdjustmentModal" @click.self="showAdjustmentModal = false" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
@@ -4726,7 +4977,7 @@
                 <div id="printable-sub-receipt" class="bg-white border border-slate-200 rounded-lg p-6 space-y-4 text-xs text-slate-800">
                     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
                         <div>
-                            <div class="text-base font-bold text-[#0D2620]" x-text="activeReceipt.issuer_name || 'Tandha by SEKA GROUP'"></div>
+                            <div class="text-base font-bold text-[#0D2620]" x-text="activeReceipt.issuer_name || 'TANDHA by SEKA GROUP'"></div>
                             <div class="text-[11px] text-slate-500" x-text="activeReceipt.issuer_tagline || ''"></div>
                         </div>
                         <div class="text-right">
@@ -4781,7 +5032,7 @@
                     </div>
 
                     <div class="text-[10px] text-slate-400 text-center pt-2 border-t border-dashed border-slate-200">
-                        Nota pembayaran ini diterbitkan secara elektronik oleh sistem Tandha by SEKA GROUP dan sah tanpa tanda tangan basah.
+                        Nota pembayaran ini diterbitkan secara elektronik oleh sistem TANDHA by SEKA GROUP dan sah tanpa tanda tangan basah.
                     </div>
                 </div>
             </div>
@@ -4925,6 +5176,7 @@ function dashboardApp() {
             purchases: 'Supplier & Pembelian Stok (PO)',
             locked: 'Akses Modul Terkunci',
             admin_platform: 'Monitoring Platform Pusat',
+            cs_inbox: 'Inbox Live Chat Customer Service',
         },
         adminDurationOptions: [
             { days: 7, label: '7 Hari' },
@@ -5045,6 +5297,36 @@ function dashboardApp() {
         adminErrorLogs: [],
         adminActivityLogs: [],
         adminRecentTransactions: [],
+        csFilter: 'open',
+        csSearch: '',
+        csChats: [],
+        csCounts: { waiting: 0, active: 0, open: 0, resolved: 0, total_unread: 0 },
+        activeCsChat: null,
+        activeCsMessages: [],
+        csReplyInput: '',
+        csSendingReply: false,
+        csResolving: false,
+        csLoadingChats: false,
+        csPollTimer: null,
+        csTypingClearTimer: null,
+        csLastTypingPingAt: 0,
+        csIsTypingActive: false,
+        csNotifBaselineSynced: false,
+        csLastVisitorMsgId: 0,
+        csNotifPermission: (typeof Notification !== 'undefined' ? Notification.permission : 'default'),
+        csNotifPollTimer: null,
+        hasAndroidCsBridge: typeof window !== 'undefined' && typeof window.TandhaCsBridge !== 'undefined',
+        csReplyTemplates: [
+            { id: 'greet', label: 'Sapaan Awal', text: 'Halo Kak {name}, terima kasih telah menghubungi Customer Service TANDHA. Ada yang bisa kami bantu hari ini?' },
+            { id: 'register', label: 'Cara Daftar & OTP', text: 'Halo Kak {name}, silakan daftar akun melalui menu Masuk / Daftar (/login?tab=register). Data 38 Provinsi & 514 Kota/Kab. sudah tersedia otomatis. Bila kode OTP belum masuk ke Inbox, mohon cek folder Spam/Promosi atau gunakan Login Google.' },
+            { id: 'pricing', label: 'Rincian Paket', text: 'Halo Kak {name}, tersedia 3 paket TANDHA POS:\n• Starter (Rp 99.000/bln): 1 outlet, 2 staf, 150 SKU\n• Business (Rp 199.000/bln): 3 outlet, 6 staf, 1.000 SKU\n• Pro Enterprise (Rp 399.000/bln): 10 outlet, 25 staf, 10.000 SKU\nSelengkapnya dapat dilihat di menu Harga atau diaktifkan lewat Dashboard Billing.' },
+            { id: 'apk', label: 'Setup .APK & Printer', text: 'Halo Kak {name}, setelah paket aktif Anda dapat mengunduh installer Android (.APK) atau melihat panduan WebAPK di Dashboard Pemilik. Terminal kasir mendukung cetak printer thermal 58mm/80mm USB maupun Bluetooth.' },
+            { id: 'billing', label: 'Konfirmasi Bayar', text: 'Halo Kak {name}, pembayaran yang sudah terverifikasi otomatis mengaktifkan seluruh modul kasir, cabang, serta nota lunas digital di Dashboard → Langganan & Tagihan.' },
+            { id: 'consult', label: 'Konsultasi Custom (WA)', text: 'Halo Kak {name}, khusus untuk konsultasi penambahan fitur custom atau penyesuaian alur bisnis, silakan jadwalkan sesi Konsultasi WhatsApp melalui halaman Kontak (/contact) atau tab Konsultasi Fitur.' },
+        ],
+        csAgentsList: [],
+        showCsAgentModal: false,
+        newCsAgent: { name: '', email: '', phone: '', password: '' },
         showActionPopup: false,
         actionContext: 'client',
         actionTarget: null,
@@ -5776,6 +6058,9 @@ function dashboardApp() {
         },
 
         get activeHeaderTitle() {
+            if (this.tab === 'cs_inbox') {
+                return 'Inbox Live Chat Customer Service TANDHA';
+            }
             if (this.tab === 'admin_platform') {
                 const map = {
                     clients: 'Monitoring Semua Klien & Langganan',
@@ -6085,6 +6370,7 @@ function dashboardApp() {
 
         firstPermittedTab() {
             if (!this.user || this.user.role === 'superadmin') return 'admin_platform';
+            if (this.user.role === 'customer_service') return 'cs_inbox';
             if (this.user.role === 'owner') {
                 const qp = new URLSearchParams(window.location.search).get('tab');
                 const cand = qp || this.initialServerTab;
@@ -6111,6 +6397,9 @@ function dashboardApp() {
 
         async initDashboard() {
             if (!this.token) { window.location.href = '/login'; return; }
+            const urlParams = new URLSearchParams((typeof window !== 'undefined' && window.location && window.location.search) ? window.location.search : '');
+            const requestedTab = urlParams.get('tab');
+            const requestedChatId = Number(urlParams.get('chat_id') || 0);
             try {
                 await this.loadInitialProfile();
                 if (this.user && this.user.role === 'cashier') {
@@ -6118,7 +6407,14 @@ function dashboardApp() {
                     return;
                 }
                 if (this.user && this.user.role === 'superadmin') {
-                    this.setTab('admin_platform');
+                    if (requestedTab === 'cs_inbox' || requestedChatId > 0) {
+                        await this.setTab('cs_inbox');
+                    } else {
+                        this.loadCsChats();
+                        this.setTab('admin_platform');
+                    }
+                } else if (this.user && this.user.role === 'customer_service') {
+                    await this.setTab('cs_inbox');
                 } else {
                     const startTab = this.firstPermittedTab();
                     if (this.hasUnlockedWorkspace) {
@@ -6128,6 +6424,12 @@ function dashboardApp() {
                         ]);
                     }
                     this.setTab(startTab);
+                }
+                if (this.user && ['superadmin', 'customer_service'].includes(this.user.role)) {
+                    this.startGlobalCsNotificationWatch();
+                    if (requestedChatId > 0 && this.tab === 'cs_inbox') {
+                        await this.openCsChat(requestedChatId);
+                    }
                 }
             } finally {
                 this.isBooting = false;
@@ -6308,6 +6610,7 @@ function dashboardApp() {
                     ...(this.business.feature_settings || {}),
                 };
                 this.syncConsultDefaultsFromBusiness();
+                this.syncAndroidCsBridge();
             }
         },
         syncConsultDefaultsFromBusiness() {
@@ -6341,6 +6644,9 @@ function dashboardApp() {
         },
         setTab(t) {
             this.mobileMenuOpen = false;
+            if (t === 'cs_inbox' && (!this.user || !['customer_service', 'superadmin'].includes(this.user.role))) {
+                t = this.firstPermittedTab();
+            }
             if ((t === 'staff' || t === 'outlets' || t === 'settings' || t === 'billing' || t === 'consultation') && (!this.user || this.user.role !== 'owner')) {
                 t = this.firstPermittedTab();
             }
@@ -6410,9 +6716,423 @@ function dashboardApp() {
             if (t === 'billing' || t === 'consultation') {
                 tasks.push(this.loadClientPortalData());
             }
-            if (t === 'admin_platform') tasks.push(this.loadAdminPlatform());
+            if (t === 'admin_platform') {
+                this.stopDashboardCsPolling();
+                tasks.push(this.loadAdminPlatform());
+            } else if (t === 'cs_inbox') {
+                tasks.push(this.loadCsChats());
+                if (this.user && this.user.role === 'superadmin') {
+                    tasks.push(this.loadCsAgents());
+                }
+                this.startDashboardCsPolling();
+            } else {
+                this.stopDashboardCsPolling();
+            }
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             return Promise.all(tasks);
+        },
+        setCsFilter(filter) {
+            this.csFilter = filter;
+            if (this.tab !== 'cs_inbox') {
+                return this.setTab('cs_inbox');
+            }
+            return this.loadCsChats();
+        },
+        async loadCsChats(opts = {}) {
+            if (!this.user || !['customer_service', 'superadmin'].includes(this.user.role)) return;
+            const isSilent = Boolean(opts && opts.silent);
+            if (!isSilent) this.csLoadingChats = true;
+            try {
+                const params = new URLSearchParams({ status: this.csFilter || 'open' });
+                if ((this.csSearch || '').trim()) params.set('q', this.csSearch.trim());
+                const res = await this.authFetch('/api/cs/chats?' + params.toString(), { silent: isSilent });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok && result.data) {
+                    this.csChats = result.data.chats || [];
+                    this.csCounts = result.data.counts || { waiting: 0, active: 0, open: 0, resolved: 0, total_unread: 0 };
+                    if (this.activeCsChat) {
+                        const updated = this.csChats.find((c) => c.id === this.activeCsChat.id);
+                        if (updated) this.activeCsChat = { ...this.activeCsChat, ...updated };
+                    }
+                }
+            } finally {
+                this.csLoadingChats = false;
+            }
+        },
+        async openCsChat(chatId) {
+            if (this.activeCsChat && this.activeCsChat.id !== chatId) {
+                this.pingCsTyping(false);
+            }
+            const res = await this.authFetch(`/api/cs/chats/${chatId}`);
+            const result = await res.json().catch(() => ({}));
+            if (res.ok && result.data) {
+                this.activeCsChat = result.data.chat;
+                this.activeCsMessages = result.data.messages || [];
+                const target = this.csChats.find((c) => c.id === chatId);
+                if (target) target.unread_for_cs = 0;
+                this.scrollCsInboxToBottom();
+                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+            }
+        },
+        applyCsReplyTemplate(tpl) {
+            if (!tpl) return;
+            const rawName = (this.activeCsChat && this.activeCsChat.visitor_name) ? String(this.activeCsChat.visitor_name).trim() : 'Kak';
+            const cleanName = rawName === 'Pengunjung TANDHA' ? '' : rawName;
+            const replaced = cleanName
+                ? String(tpl.text || '').replace(/Kak \{name\}/g, 'Kak ' + cleanName)
+                : String(tpl.text || '').replace(/Kak \{name\}/g, 'Kak');
+            this.csReplyInput = replaced;
+            this.onCsReplyInput();
+            this.$nextTick(() => {
+                const ta = document.getElementById('cs-inbox-reply-input');
+                if (ta && typeof ta.focus === 'function') ta.focus();
+            });
+        },
+        onCsReplyInput() {
+            if (!this.activeCsChat || this.tab !== 'cs_inbox') return;
+            const hasText = Boolean((this.csReplyInput || '').trim());
+            if (!hasText) {
+                this.pingCsTyping(false);
+                return;
+            }
+            const now = Date.now();
+            if (!this.csIsTypingActive || (now - this.csLastTypingPingAt >= 2400)) {
+                this.pingCsTyping(true);
+            }
+            if (this.csTypingClearTimer) clearTimeout(this.csTypingClearTimer);
+            this.csTypingClearTimer = setTimeout(() => {
+                this.pingCsTyping(false);
+            }, 4000);
+        },
+        async pingCsTyping(isTyping) {
+            if (!this.activeCsChat) return;
+            if (!isTyping && this.csTypingClearTimer) {
+                clearTimeout(this.csTypingClearTimer);
+                this.csTypingClearTimer = null;
+            }
+            if (!isTyping && !this.csIsTypingActive) return;
+            this.csIsTypingActive = Boolean(isTyping);
+            if (isTyping) this.csLastTypingPingAt = Date.now();
+            try {
+                await this.authFetch(`/api/cs/chats/${this.activeCsChat.id}/typing`, {
+                    silent: true,
+                    method: 'POST',
+                    body: JSON.stringify({ is_typing: Boolean(isTyping) }),
+                });
+            } catch (_) {}
+        },
+        async sendCsReply() {
+            if (!this.activeCsChat || this.csSendingReply) return;
+            const msg = (this.csReplyInput || '').trim();
+            if (!msg) return;
+            if (this.csTypingClearTimer) {
+                clearTimeout(this.csTypingClearTimer);
+                this.csTypingClearTimer = null;
+            }
+            this.csIsTypingActive = false;
+            this.csSendingReply = true;
+            try {
+                const res = await this.authFetch(`/api/cs/chats/${this.activeCsChat.id}/reply`, {
+                    method: 'POST',
+                    body: JSON.stringify({ message: msg }),
+                });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok && result.data) {
+                    this.csReplyInput = '';
+                    if (result.data.message) this.activeCsMessages.push(result.data.message);
+                    if (result.data.chat) this.activeCsChat = result.data.chat;
+                    await this.loadCsChats();
+                    this.scrollCsInboxToBottom();
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Gagal Mengirim', text: result.message || 'Gagal mengirim balasan CS.', confirmButtonColor: '#0D7A5F' });
+                }
+            } finally {
+                this.csSendingReply = false;
+            }
+        },
+        async resolveCsChat(chatId) {
+            if (this.csResolving) return;
+            this.csResolving = true;
+            try {
+                const res = await this.authFetch(`/api/cs/chats/${chatId}/resolve`, { method: 'POST' });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok && result.data) {
+                    this.activeCsChat = result.data.chat;
+                    this.activeCsMessages = result.data.messages || [];
+                    await this.loadCsChats();
+                    this.scrollCsInboxToBottom();
+                }
+            } finally {
+                this.csResolving = false;
+            }
+        },
+        scrollCsInboxToBottom() {
+            this.$nextTick(() => {
+                const el = document.getElementById('cs-inbox-thread-scroll');
+                if (el) el.scrollTop = el.scrollHeight;
+            });
+        },
+        startDashboardCsPolling() {
+            this.stopDashboardCsPolling();
+            this.csPollTimer = setInterval(async () => {
+                if (this.tab !== 'cs_inbox') return;
+                await this.loadCsChats({ silent: true });
+                if (this.activeCsChat) {
+                    const prevLen = this.activeCsMessages.length;
+                    const res = await this.authFetch(`/api/cs/chats/${this.activeCsChat.id}`, { silent: true });
+                    const result = await res.json().catch(() => ({}));
+                    if (res.ok && result.data) {
+                        this.activeCsChat = result.data.chat;
+                        this.activeCsMessages = result.data.messages || [];
+                        if (this.activeCsMessages.length !== prevLen) {
+                            this.scrollCsInboxToBottom();
+                        }
+                    }
+                }
+            }, 5000);
+        },
+        stopDashboardCsPolling() {
+            this.pingCsTyping(false);
+            if (this.csPollTimer) {
+                clearInterval(this.csPollTimer);
+                this.csPollTimer = null;
+            }
+        },
+        syncAndroidCsBridge() {
+            this.hasAndroidCsBridge = typeof window !== 'undefined' && typeof window.TandhaCsBridge !== 'undefined';
+            if (this.hasAndroidCsBridge) {
+                this.csNotifPermission = 'granted';
+            }
+            if (!this.hasAndroidCsBridge || !this.user || !this.token) return;
+            try {
+                const origin = (window.location && window.location.origin) ? window.location.origin : '';
+                if (['customer_service', 'superadmin'].includes(this.user.role)) {
+                    window.TandhaCsBridge.syncAuthSession(
+                        origin,
+                        String(this.token),
+                        String(this.user.role || ''),
+                        String(this.user.name || 'CS TANDHA')
+                    );
+                } else if (typeof window.TandhaCsBridge.clearAuthSession === 'function') {
+                    window.TandhaCsBridge.clearAuthSession();
+                }
+            } catch (_) {}
+        },
+        async requestCsNotificationPermission() {
+            if (this.hasAndroidCsBridge) {
+                this.csNotifPermission = 'granted';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Notifikasi HP Aktif',
+                        text: 'Aplikasi TANDHA CS di HP Anda otomatis memantau chat masuk di latar belakang dan membunyikan notifikasi real-time.',
+                        timer: 2200,
+                        showConfirmButton: false,
+                    });
+                }
+                return;
+            }
+            if (typeof Notification === 'undefined') {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Browser Tidak Mendukung Notifikasi',
+                        text: 'Gunakan Chrome modern atau unduh APK TANDHA CS untuk notifikasi push langsung di HP Anda.',
+                        confirmButtonColor: '#0D7A5F',
+                    });
+                }
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                this.csNotifPermission = perm;
+                if (perm === 'granted') {
+                    this.playCsNotificationChime();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Notifikasi Diaktifkan',
+                            text: 'Anda akan mendapat bunyi dan popup notifikasi setiap ada chat pelanggan baru.',
+                            timer: 1800,
+                            showConfirmButton: false,
+                        });
+                    }
+                } else if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Izin Notifikasi Ditolak',
+                        text: 'Aktifkan izin Notifikasi pada pengaturan situs browser agar alert chat masuk muncul.',
+                        confirmButtonColor: '#0D7A5F',
+                    });
+                }
+            } catch (_) {}
+        },
+        playCsNotificationChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                const playTone = (freq, startOffset, duration) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + startOffset);
+                    gain.gain.setValueAtTime(0.0001, now + startOffset);
+                    gain.gain.exponentialRampToValueAtTime(0.14, now + startOffset + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + startOffset);
+                    osc.stop(now + startOffset + duration + 0.02);
+                };
+                playTone(784, 0, 0.16);
+                playTone(1046.5, 0.14, 0.24);
+                setTimeout(() => { try { ctx.close(); } catch (_) {} }, 600);
+            } catch (_) {}
+        },
+        async checkCsNotificationSummary(silentInit = false) {
+            if (!this.user || !['customer_service', 'superadmin'].includes(this.user.role) || !this.token) return;
+            try {
+                const res = await this.authFetch('/api/cs/notifications/summary', { silent: true });
+                const result = await res.json().catch(() => ({}));
+                if (!res.ok || !result.data) return;
+                const summary = result.data;
+                this.csCounts = {
+                    waiting: Number(summary.waiting_count || 0),
+                    active: Number(summary.active_count || 0),
+                    queued: Number((this.csCounts && this.csCounts.queued) || 0),
+                    open: Number(summary.open_count || 0),
+                    resolved: Number((this.csCounts && this.csCounts.resolved) || 0),
+                    total_unread: Number(summary.total_unread || 0),
+                };
+                const latest = summary.latest_visitor_message;
+                const latestId = (latest && latest.message_id) ? Number(latest.message_id) : 0;
+                if (silentInit || !this.csNotifBaselineSynced) {
+                    this.csNotifBaselineSynced = true;
+                    this.csLastVisitorMsgId = latestId;
+                    return;
+                }
+                if (latest && latestId > this.csLastVisitorMsgId) {
+                    this.csLastVisitorMsgId = latestId;
+                    const visitorName = latest.visitor_name || 'Pengunjung TANDHA';
+                    const title = 'Pesan Baru dari ' + visitorName;
+                    const body = String(latest.message || 'Butuh bantuan CS TANDHA');
+                    const chatId = Number(latest.chat_id || 0);
+                    if (this.tab === 'cs_inbox') {
+                        this.loadCsChats({ silent: true });
+                        if (this.activeCsChat && this.activeCsChat.id === chatId) {
+                            this.openCsChat(chatId);
+                        }
+                    }
+                    this.playCsNotificationChime();
+                    if (this.hasAndroidCsBridge && window.TandhaCsBridge && typeof window.TandhaCsBridge.notifyIncoming === 'function') {
+                        try {
+                            window.TandhaCsBridge.notifyIncoming(title, body, chatId);
+                        } catch (_) {}
+                    }
+                    if (!this.hasAndroidCsBridge && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                        try {
+                            const notif = new Notification(title, {
+                                body: body,
+                                tag: 'tandha-cs-' + chatId,
+                            });
+                            notif.onclick = () => {
+                                try { window.focus(); } catch (_) {}
+                                this.setTab('cs_inbox').then(() => {
+                                    if (chatId > 0) this.openCsChat(chatId);
+                                });
+                                notif.close();
+                            };
+                        } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+        },
+        startGlobalCsNotificationWatch() {
+            this.stopGlobalCsNotificationWatch();
+            if (!this.user || !['customer_service', 'superadmin'].includes(this.user.role)) return;
+            this.checkCsNotificationSummary(true);
+            this.csNotifPollTimer = setInterval(() => {
+                this.checkCsNotificationSummary(false);
+            }, 7000);
+        },
+        stopGlobalCsNotificationWatch() {
+            if (this.csNotifPollTimer) {
+                clearInterval(this.csNotifPollTimer);
+                this.csNotifPollTimer = null;
+            }
+        },
+        downloadCsApk() {
+            if (window.__tandhaHasCsApk) {
+                window.location.href = '/download/cs-apk';
+                return;
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'APK TANDHA CS Siap Dibuild',
+                    html: '<div class="text-left text-xs text-slate-600 space-y-2 leading-relaxed">' +
+                        '<p>Source code Android <strong>TANDHA CS</strong> berada di folder <code>android-cs-apk/</code> dan otomatis dikompilasi oleh GitHub Actions (<code>build-cs-apk.yml</code>) menjadi <code>public/downloads/tandha-cs.apk</code> saat push ke branch <code>main</code>.</p>' +
+                        '<p>Sementara ini, Anda bisa mengaktifkan <strong>Notifikasi Web + Suara</strong> langsung dari browser HP atau desktop.</p>' +
+                        '</div>',
+                    confirmButtonText: 'Aktifkan Notifikasi Browser',
+                    showCancelButton: true,
+                    cancelButtonText: 'Tutup',
+                    confirmButtonColor: '#0D7A5F',
+                }).then((res) => {
+                    if (res.isConfirmed) {
+                        this.requestCsNotificationPermission();
+                    }
+                });
+            }
+        },
+        openApkServerSettings() {
+            if (this.hasAndroidCsBridge && window.TandhaCsBridge && typeof window.TandhaCsBridge.openServerSettings === 'function') {
+                try { window.TandhaCsBridge.openServerSettings(); } catch (_) {}
+            }
+        },
+        openCsAgentModal() {
+            this.newCsAgent = { name: '', email: '', phone: '', password: '' };
+            this.showCsAgentModal = true;
+            this.loadCsAgents();
+        },
+        async loadCsAgents() {
+            if (!this.user || this.user.role !== 'superadmin') return;
+            const res = await this.authFetch('/api/admin/cs-agents');
+            const result = await res.json().catch(() => ({}));
+            if (res.ok && Array.isArray(result.data)) {
+                this.csAgentsList = result.data;
+            }
+        },
+        async submitCsAgent() {
+            if (this.isSaving) return;
+            this.isSaving = true;
+            try {
+                const res = await this.authFetch('/api/admin/cs-agents', {
+                    method: 'POST',
+                    body: JSON.stringify(this.newCsAgent),
+                });
+                const result = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    this.newCsAgent = { name: '', email: '', phone: '', password: '' };
+                    await this.loadCsAgents();
+                    Swal.fire({ icon: 'success', title: 'User CS Ditambahkan', text: result.message, timer: 1400, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Periksa email dan password akun CS.', confirmButtonColor: '#0D7A5F' });
+                }
+            } finally {
+                this.isSaving = false;
+            }
+        },
+        async toggleCsAgent(agentId) {
+            const res = await this.authFetch(`/api/admin/cs-agents/${agentId}/toggle`, { method: 'POST' });
+            const result = await res.json().catch(() => ({}));
+            if (res.ok) {
+                await this.loadCsAgents();
+            } else {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Gagal mengubah status user CS.', confirmButtonColor: '#0D7A5F' });
+            }
         },
         async loadAdminPlatform() {
             const res = await this.authFetch('/api/admin/platform-overview');
@@ -7941,10 +8661,21 @@ function dashboardApp() {
                 Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Gagal menerima PO.', confirmButtonColor: '#0D7A5F' });
             }
         },
-        logout() { localStorage.removeItem('pos_token'); localStorage.removeItem('pos_user'); window.location.href = '/login'; },
+        logout() {
+            this.stopDashboardCsPolling();
+            this.stopGlobalCsNotificationWatch();
+            if (typeof window !== 'undefined' && window.TandhaCsBridge && typeof window.TandhaCsBridge.clearAuthSession === 'function') {
+                try { window.TandhaCsBridge.clearAuthSession(); } catch (_) {}
+            }
+            localStorage.removeItem('pos_token');
+            localStorage.removeItem('pos_user');
+            window.location.href = '/login';
+        },
         formatRupiah(num) { return 'Rp ' + Number(num || 0).toLocaleString('id-ID'); },
         formatDate(str) { return str ? new Date(str).toLocaleDateString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-'; }
     }
 }
+
+
 </script>
 @endpush

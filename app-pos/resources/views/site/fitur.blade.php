@@ -1,6 +1,6 @@
 @extends('layouts.site')
 
-@section('title', 'Fitur POS — Tandha by SEKA GROUP')
+@section('title', 'Fitur POS — TANDHA by SEKA GROUP')
 
 @section('content')
 
@@ -8,7 +8,7 @@
 <section class="inner-header">
     <div class="container inner-header-grid reveal-on-scroll is-visible">
         <div>
-            <span class="section-index section-index-light">Fitur Tandha POS</span>
+            <span class="section-index section-index-light">Fitur TANDHA POS</span>
             <h1>Setiap modul dirancang untuk meja kasir, kontrol stok cabang, dan ketenangan pemilik.</h1>
         </div>
         <p>
@@ -73,7 +73,7 @@
                     </div>
                 </div>
                 <div class="mt-6">
-                    <a href="/pos" class="link-arrow">Buka &amp; uji layar kasir Tandha →</a>
+                    <a href="/pos" class="link-arrow">Buka &amp; uji layar kasir TANDHA →</a>
                 </div>
             </div>
         </article>
@@ -148,12 +148,12 @@
             <div class="internal-system-preview">
                 <div class="preview-panel">
                     <div class="preview-panel-head">
-                        <span>Portal Akun Bisnis Tandha</span>
+                        <span>Portal Akun Bisnis TANDHA</span>
                         <span class="text-xs font-semibold text-[#0D7A5F]">DATA TERISOLASI PER BISNIS</span>
                     </div>
                     <div class="preview-grid-2x2">
                         <div class="preview-stat">
-                            <small>Langganan Tandha POS</small>
+                            <small>Langganan TANDHA POS</small>
                             <strong>Sewa Mulai Rp 99rb/bln</strong>
                         </div>
                         <div class="preview-stat">

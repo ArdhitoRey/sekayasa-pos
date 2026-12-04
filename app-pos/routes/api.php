@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\SupportChatController;
 use App\Http\Middleware\EnsureActiveSubscription;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,15 @@ Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->midd
 Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:15,1');
 Route::get('/auth/google/exchange/{nonce}', [AuthController::class, 'exchangeGoogleToken'])->middleware('throttle:20,1');
 Route::post('/payments/midtrans-callback', [\App\Http\Controllers\Api\ClientAccountController::class, 'handleMidtransCallback'])->middleware('throttle:60,1');
+
+// Public / Visitor Support Chatbot Live Chat (Escalates to In-System Customer Service)
+Route::prefix('support-chats')->group(function () {
+    Route::get('/hours', [SupportChatController::class, 'hours'])->middleware('throttle:60,1');
+    Route::post('/session', [SupportChatController::class, 'session'])->middleware('throttle:60,1');
+    Route::get('/{sessionToken}/messages', [SupportChatController::class, 'visitorMessages'])->middleware('throttle:120,1');
+    Route::post('/{sessionToken}/escalate', [SupportChatController::class, 'escalate'])->middleware('throttle:30,1');
+    Route::post('/{sessionToken}/messages', [SupportChatController::class, 'sendVisitorMessage'])->middleware('throttle:60,1');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -146,5 +156,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/consultations/{id}/whatsapp-status', [\App\Http\Controllers\Api\AdminController::class, 'updateConsultationWhatsappStatus']);
         Route::post('/businesses/{id}/toggle-status', [\App\Http\Controllers\Api\AdminController::class, 'toggleBusinessStatus']);
         Route::delete('/businesses/{id}', [\App\Http\Controllers\Api\AdminController::class, 'destroyBusiness']);
+        Route::get('/cs-agents', [SupportChatController::class, 'csAgents']);
+        Route::post('/cs-agents', [SupportChatController::class, 'storeCsAgent']);
+        Route::post('/cs-agents/{id}/toggle', [SupportChatController::class, 'toggleCsAgent']);
+    });
+
+    // Customer Service Live Chat Inbox (Customer Service & Super Admin)
+    Route::prefix('cs')->group(function () {
+        Route::get('/notifications/summary', [SupportChatController::class, 'csNotificationSummary']);
+        Route::get('/chats', [SupportChatController::class, 'csIndex']);
+        Route::get('/chats/{id}', [SupportChatController::class, 'csShow']);
+        Route::post('/chats/{id}/reply', [SupportChatController::class, 'csReply']);
+        Route::post('/chats/{id}/typing', [SupportChatController::class, 'csTyping']);
+        Route::post('/chats/{id}/resolve', [SupportChatController::class, 'csResolve']);
     });
 });

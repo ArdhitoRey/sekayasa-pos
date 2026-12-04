@@ -53,7 +53,18 @@ return [
     ],
 
     'whatsapp' => [
-        'sekayasa_number' => env('SEKAYASA_WHATSAPP_NUMBER', '6281234567890'),
+        'sekayasa_number' => env('SEKAYASA_WHATSAPP_NUMBER', '628970864932'),
+        'support_email' => env('TANDHA_SUPPORT_EMAIL', ''),
+        'support_hours' => env('TANDHA_SUPPORT_HOURS', 'Senin – Sabtu, 08.30 – 17.30 WIB'),
+    ],
+
+    'support' => [
+        'timezone' => env('TANDHA_SUPPORT_TIMEZONE', 'Asia/Jakarta'),
+        'open_time' => env('TANDHA_SUPPORT_OPEN_TIME', '08:30'),
+        'close_time' => env('TANDHA_SUPPORT_CLOSE_TIME', '17:30'),
+        'open_days' => [1, 2, 3, 4, 5, 6],
+        'hours_label' => env('TANDHA_SUPPORT_HOURS', 'Senin – Sabtu, 08.30 – 17.30 WIB'),
+        'enforce_hours' => filter_var(env('TANDHA_SUPPORT_ENFORCE_HOURS', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     'midtrans' => [

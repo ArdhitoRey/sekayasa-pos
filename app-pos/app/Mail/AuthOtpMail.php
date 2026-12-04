@@ -15,15 +15,15 @@ class AuthOtpMail extends Mailable
     public function __construct(
         public string $code,
         public string $purpose = 'verify_email',
-        public string $recipientName = 'Pengguna Tandha',
+        public string $recipientName = 'Pengguna TANDHA',
     ) {
     }
 
     public function envelope(): Envelope
     {
         $subject = $this->purpose === 'reset_password'
-            ? 'Kode Reset Kata Sandi Akun Tandha POS'
-            : 'Kode Verifikasi Email Pendaftaran Tandha POS';
+            ? 'Kode Reset Kata Sandi Akun TANDHA POS'
+            : 'Kode Verifikasi Email Pendaftaran TANDHA POS';
 
         return new Envelope(subject: $subject);
     }
@@ -40,8 +40,8 @@ class AuthOtpMail extends Mailable
         $isReset = $this->purpose === 'reset_password';
         $title = $isReset ? 'Reset Kata Sandi' : 'Verifikasi Alamat Email';
         $desc = $isReset
-            ? 'Kami menerima permintaan untuk mengatur ulang kata sandi akun Tandha POS Anda. Masukkan kode 6 digit berikut pada halaman reset password:'
-            : 'Gunakan kode verifikasi 6 digit berikut untuk mengonfirmasi alamat email Anda saat mendaftarkan bisnis di Tandha POS:';
+            ? 'Kami menerima permintaan untuk mengatur ulang kata sandi akun TANDHA POS Anda. Masukkan kode 6 digit berikut pada halaman reset password:'
+            : 'Gunakan kode verifikasi 6 digit berikut untuk mengonfirmasi alamat email Anda saat mendaftarkan bisnis di TANDHA POS:';
         $name = e($this->recipientName);
         $code = e($this->code);
 

@@ -56,13 +56,22 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        // 2. Superadmin
+        // 2. Superadmin & Customer Service
         User::create([
             'name' => 'Super Administrator',
             'email' => 'superadmin@pos.id',
             'phone' => '081100000000',
             'password' => Hash::make('password123'),
             'role' => 'superadmin',
+            'is_active' => true,
+        ]);
+
+        User::create([
+            'name' => 'Customer Service TANDHA',
+            'email' => 'cs@pos.id',
+            'phone' => '081100000001',
+            'password' => Hash::make('password123'),
+            'role' => 'customer_service',
             'is_active' => true,
         ]);
 

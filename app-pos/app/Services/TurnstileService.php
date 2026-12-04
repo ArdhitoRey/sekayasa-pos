@@ -119,7 +119,7 @@ class TurnstileService
     }
 
     /**
-     * Render a 2x Retina supersampled Tandha scene (1280x464 -> 640x232) and extract anti-aliased cutout piece.
+     * Render a 2x Retina supersampled TANDHA scene (1280x464 -> 640x232) and extract anti-aliased cutout piece.
      */
     private function generatePuzzleImages(int $targetX, int $targetY): array
     {
@@ -354,7 +354,7 @@ class TurnstileService
     }
 
     /**
-     * Verify anti-bot token (Tandha Shield or Cloudflare Turnstile) and honeypot on server side.
+     * Verify anti-bot token (TANDHA Shield or Cloudflare Turnstile) and honeypot on server side.
      *
      * @throws ValidationException
      */
@@ -374,7 +374,7 @@ class TurnstileService
         if ($driver === 'tandha') {
             if (blank($token)) {
                 throw ValidationException::withMessages([
-                    'cf_turnstile_response' => ['Harap geser tombol verifikasi keamanan Tandha Shield terlebih dahulu.'],
+                    'cf_turnstile_response' => ['Harap geser tombol verifikasi keamanan TANDHA Shield terlebih dahulu.'],
                 ]);
             }
 
@@ -386,7 +386,7 @@ class TurnstileService
                 || ($expectedContext !== null && ($record['context'] ?? 'login') !== $expectedContext)
             ) {
                 throw ValidationException::withMessages([
-                    'cf_turnstile_response' => ['Verifikasi Tandha Shield tidak valid atau sudah kedaluwarsa. Silakan ulangi geser verifikasi.'],
+                    'cf_turnstile_response' => ['Verifikasi TANDHA Shield tidak valid atau sudah kedaluwarsa. Silakan ulangi geser verifikasi.'],
                 ]);
             }
 

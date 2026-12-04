@@ -124,5 +124,6 @@ return [
     ],
 
     'kasir_apk_download_url' => env('TANDHA_APK_DOWNLOAD_URL', ''),
+    'cs_apk_download_url' => env('TANDHA_CS_APK_DOWNLOAD_URL', ''),
 
 ];

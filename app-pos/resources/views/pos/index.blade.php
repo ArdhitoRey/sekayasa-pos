@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Terminal Kasir — Tandha by SEKA GROUP')
+@section('title', 'Terminal Kasir — TANDHA by SEKA GROUP')
+@section('hideChatbot', '1')
 
 @section('content')
 <div class="h-[100dvh] flex flex-col bg-[#F7FAF9] text-[#0D2620] overflow-hidden relative" x-data="posApp()" x-init="initPos()">
@@ -13,7 +14,7 @@
     <!-- Initial Boot Loader -->
     <div x-show="isPosBooting" x-transition.opacity.duration.200ms class="fixed inset-0 z-[85] bg-[#F7FAF9]/95 backdrop-blur-xs flex flex-col items-center justify-center gap-3">
         <div class="w-12 h-12 rounded-xl bg-[#0D2620] border border-emerald-500/30 flex items-center justify-center p-2.5 shadow-sm">
-            <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-full h-full object-contain animate-pulse">
+            <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain animate-pulse">
         </div>
         <div class="flex items-center gap-2 text-xs font-semibold text-[#0D2620]">
             <svg class="w-4 h-4 animate-spin text-[#0D7A5F]" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"/></svg>
@@ -25,10 +26,10 @@
     <header x-show="!isEmbedded" class="bg-[#0D2620] text-[#FFFFFF] border-b border-[rgba(51,65,85,0.75)] px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div class="w-8 h-8 sm:w-9 sm:h-9 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-lg flex items-center justify-center p-1.5 shrink-0">
-                <img src="/assets/Logo%20Tandha.svg" alt="Tandha" class="w-full h-full object-contain">
+                <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
-                <h1 class="text-xs sm:text-sm font-bold text-[#FFFFFF] leading-tight truncate max-w-[160px] sm:max-w-none" x-text="business.name || 'Tandha by SEKA GROUP'"></h1>
+                <h1 class="text-xs sm:text-sm font-bold text-[#FFFFFF] leading-tight truncate max-w-[160px] sm:max-w-none" x-text="business.name || 'TANDHA by SEKA GROUP'"></h1>
                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 text-[10px] sm:text-[11px] text-[#CBD5E1]">
                     <span class="truncate max-w-[110px] sm:max-w-none" x-text="currentOutlet.name || 'Outlet Utama'"></span>
                     <span class="text-[#0D7A5F] hidden sm:inline">•</span>
@@ -1638,7 +1639,7 @@ function posApp() {
                 is_preview: true,
                 invoice_number: 'PREVIEW-' + (out.outlet_code || 'CABANG'),
                 date: new Date().toLocaleDateString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-                business_name: this.business.name || 'Tandha',
+                business_name: this.business.name || 'TANDHA',
                 outlet_name: out.name || 'Outlet Utama',
                 outlet_address: out.address || '',
                 outlet_phone: out.phone || '',
@@ -1825,7 +1826,7 @@ function posApp() {
         sendWhatsappReceipt() {
             const r = this.lastReceipt || {};
             const lines = [
-                `*${r.business_name || 'Tandha POS'}* (${r.outlet_name || ''})`,
+                `*${r.business_name || 'TANDHA POS'}* (${r.outlet_name || ''})`,
                 `No: ${r.invoice_number || '-'}${r.queue_number ? ' | Antrean #' + String(r.queue_number).padStart(3, '0') : ''}`,
                 `Tanggal: ${r.date || '-'}`,
                 '------------------------------',
@@ -1977,7 +1978,7 @@ function posApp() {
                 invoice_number: txn.invoice_number,
                 queue_number: txn.queue_number || null,
                 date: this.formatDate(txn.created_at),
-                business_name: this.business.name || 'Tandha',
+                business_name: this.business.name || 'TANDHA',
                 outlet_name: out.name || '-',
                 outlet_address: out.address || '',
                 outlet_phone: out.phone || '',

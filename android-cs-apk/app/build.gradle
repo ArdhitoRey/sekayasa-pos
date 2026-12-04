@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+def resolvedPortalUrl = (project.findProperty('PORTAL_URL') ?: 'https://assertive-cyan-otter.202-155-137-32.cpanel.site/login?redirect=%2Fdashboard').toString()
+def resolvedVersionCode = (project.findProperty('VERSION_CODE') ?: '1').toString().toInteger()
+def resolvedVersionName = (project.findProperty('VERSION_NAME') ?: '1.0.0').toString()
+def keystorePath = project.findProperty('KEYSTORE_FILE') ?: System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'com.sekayasa.tandhacs'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.sekayasa.tandhacs"
+        minSdk 26
+        targetSdk 34
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
+
+        buildConfigField "String", "PORTAL_URL", "\"${resolvedPortalUrl.replace('"', '\\"')}\""
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword(project.findProperty('KEYSTORE_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD') ?: 'tandha2026')
+                keyAlias(project.findProperty('KEY_ALIAS') ?: System.getenv('KEY_ALIAS') ?: 'tandha')
+                keyPassword(project.findProperty('KEY_PASSWORD') ?: System.getenv('KEY_PASSWORD') ?: 'tandha2026')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}
