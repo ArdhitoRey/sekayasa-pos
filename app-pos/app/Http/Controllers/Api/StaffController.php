@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class StaffController extends Controller
 {
@@ -242,10 +243,32 @@ class StaffController extends Controller
             'address' => 'nullable|string|max:500',
             'tax_percentage' => 'required|numeric|min:0|max:100',
             'receipt_footer' => 'nullable|string|max:255',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_logo' => 'nullable|boolean',
+        ], [
+            'logo.image' => 'Logo usaha harus berupa file gambar (JPG, PNG, atau WEBP).',
+            'logo.mimes' => 'Format logo usaha harus JPG, PNG, atau WEBP.',
+            'logo.max' => 'Ukuran file logo usaha maksimal 2 MB.',
         ]);
 
         $business = Business::findOrFail($owner->business_id);
-        $business->update($validated);
+        $updateData = collect($validated)->only(['name', 'phone', 'address', 'tax_percentage', 'receipt_footer'])->all();
+        $oldLogo = $business->logo;
+        $newLogoStored = null;
+
+        if ($request->hasFile('logo')) {
+            $newLogoStored = $request->file('logo')->store('business-logos', 'public');
+            $updateData['logo'] = $newLogoStored;
+        } elseif ($request->boolean('remove_logo')) {
+            $updateData['logo'] = null;
+        }
+
+        $business->update($updateData);
+
+        if (($newLogoStored || $request->boolean('remove_logo')) && $oldLogo && !str_starts_with($oldLogo, '/assets/') && !str_starts_with($oldLogo, 'http')) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
         $freshProfileBiz = $business->fresh();
         $owner->setRelation('business', $freshProfileBiz);
 
@@ -255,7 +278,11 @@ class StaffController extends Controller
             'business_profile_updated',
             'Business',
             $owner->business_id,
-            ['name' => $validated['name'], 'tax_percentage' => (float) $validated['tax_percentage']],
+            [
+                'name' => $validated['name'],
+                'tax_percentage' => (float) $validated['tax_percentage'],
+                'logo_changed' => (bool) ($newLogoStored || $request->boolean('remove_logo')),
+            ],
             $request->ip()
         );
 

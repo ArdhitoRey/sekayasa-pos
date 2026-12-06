@@ -2665,15 +2665,23 @@ class ClientAccountFlowTest extends TestCase
         $contactResponse->assertSee('>Konsultasi</a>', false);
         $contactResponse->assertDontSee('Kontak &amp; Tanya', false);
         $contactResponse->assertSee('Silakan Masuk atau Daftar Akun Terlebih Dahulu', false);
+        $contactResponse->assertSee('tandhaPageEnter', false);
+        $contactResponse->assertDontSee('@view-transition', false);
+        $contactResponse->assertDontSee('tandha-nav-loader', false);
         $contactResponse->assertDontSee('Kirim Pertanyaan Langsung ke Admin TANDHA', false);
         $contactResponse->assertSee('wa.me/628970864932', false);
         $contactResponse->assertSee('0897-0864-932', false);
         $contactResponse->assertDontSee('visitorQuestionTemplates', false);
         $contactResponse->assertDontSee('showCsTemplates', false);
 
-        // Login page exposes Customer Service quick-login & preserves chatbot across pages with yellow/green outer state
+        // Login page exposes Customer Service quick-login & clean form-stage transition (no green bar or view-transition smear)
         $loginView = $this->get('/login')->assertStatus(200);
         $loginView->assertSee('cs@pos.id', false);
+        $loginView->assertSee('tandhaAuthFormEnter', false);
+        $loginView->assertDontSee('@view-transition', false);
+        $loginView->assertDontSee('tandha-auth-aside', false);
+        $loginView->assertDontSee('tandha-app-nav-loader', false);
+        $loginView->assertDontSee('tandhaAppFadeIn', false);
         $loginView->assertSee('tandha_chatbot_state_v1', false);
         $loginView->assertSee('tandha-cb-launcher-waiting', false);
         $loginView->assertSee('tandha-cb-launcher-connected', false);
@@ -2681,6 +2689,7 @@ class ClientAccountFlowTest extends TestCase
 
         // Dashboard holds CS Inbox + CS-only reply templates + APK bridge
         $dashView = $this->get('/dashboard')->assertStatus(200);
+        $dashView->assertSee('tandhaAppFadeIn', false);
         $dashView->assertSee('cs_inbox', false);
         $dashView->assertSee('csReplyTemplates', false);
         $dashView->assertSee('Download APK CS', false);

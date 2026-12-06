@@ -389,6 +389,48 @@
                     </div>
                 </div>
 
+                <!-- Owner Monthly Profit & Loss Quick Card -->
+                <div x-show="user && user.role === 'owner' && dashboardData.monthly_profit_loss" x-cloak
+                    class="bg-white border border-[rgba(15,23,42,0.12)] rounded-md overflow-hidden">
+                    <div class="px-4 sm:px-5 py-3 bg-[#F7FAF9] border-b border-[rgba(15,23,42,0.1)] flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#0D2620]">Ringkasan Untung / Rugi Bulan Ini</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                                :class="Number(overviewPl.net_profit || 0) < 0 ? 'bg-rose-600 text-white' : (Number(overviewPl.net_profit || 0) > 0 ? 'bg-[#0D7A5F] text-white' : 'bg-slate-600 text-white')"
+                                x-text="Number(overviewPl.net_profit || 0) < 0 ? 'RUGI' : (Number(overviewPl.net_profit || 0) > 0 ? 'UNTUNG' : 'IMPAS')"></span>
+                            <span class="text-[11px] text-slate-500 font-tabular" x-text="(overviewPl.start_date || '') + ' s/d ' + (overviewPl.end_date || '')"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" @click="openExpenseModalWithPreset('Listrik & PLN', 'utilities')"
+                                class="px-2.5 py-1 bg-white border border-slate-200 hover:border-[#0D7A5F] text-slate-700 rounded text-[11px] font-semibold transition">
+                                + Catat Listrik / Gaji / Sewa
+                            </button>
+                            <button type="button" @click="setTab('reports'); reportSubTab = 'summary'; loadReports()"
+                                class="px-2.5 py-1 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded text-[11px] font-bold transition">
+                                Detail Laba Rugi →
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 text-xs">
+                        <div class="p-3.5 sm:p-4">
+                            <span class="text-[11px] text-slate-500 font-medium">Omset Bersih Bulan Ini</span>
+                            <div class="text-base font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(overviewPl.total_revenue || 0)"></div>
+                        </div>
+                        <div class="p-3.5 sm:p-4">
+                            <span class="text-[11px] text-slate-500 font-medium">HPP / Modal Terjual</span>
+                            <div class="text-base font-bold text-slate-700 font-tabular mt-0.5" x-text="formatRupiah(overviewPl.total_cogs || 0)"></div>
+                        </div>
+                        <div class="p-3.5 sm:p-4">
+                            <span class="text-[11px] text-slate-500 font-medium">Biaya Gaji, Listrik, Sewa &amp; Lainnya</span>
+                            <div class="text-base font-bold text-rose-700 font-tabular mt-0.5" x-text="formatRupiah(overviewPl.total_operating_cost || 0)"></div>
+                        </div>
+                        <div class="p-3.5 sm:p-4">
+                            <span class="text-[11px] font-semibold" :class="Number(overviewPl.net_profit || 0) < 0 ? 'text-rose-700' : 'text-[#0D7A5F]'" x-text="Number(overviewPl.net_profit || 0) < 0 ? 'Rugi Bersih Bulan Ini' : 'Laba Bersih Bulan Ini'"></span>
+                            <div class="text-base font-extrabold font-tabular mt-0.5" :class="Number(overviewPl.net_profit || 0) < 0 ? 'text-rose-700' : 'text-[#0D2620]'" x-text="formatRupiah(overviewPl.net_profit || 0)"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Charts & Top Products -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                     <div class="lg:col-span-2 bg-[#FFFFFF] p-4 sm:p-6 rounded-md border border-[rgba(15,23,42,0.12)] min-w-0">
@@ -1009,18 +1051,28 @@
                 <div class="bg-white p-3.5 rounded-lg border border-slate-200 flex flex-col xl:flex-row xl:items-end justify-between gap-3 shrink-0">
                     <div class="flex flex-wrap items-end gap-3">
                         <template x-if="['summary', 'commissions'].includes(reportSubTab)">
-                            <div class="flex flex-wrap items-end gap-2 sm:gap-3 w-full sm:w-auto">
-                                <div class="flex-1 sm:flex-none min-w-[130px]">
-                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Dari Tanggal</label>
-                                    <input type="date" x-model="reportStartDate" class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
+                            <div class="flex flex-col gap-2 w-full sm:w-auto">
+                                <div class="flex flex-wrap items-end gap-2 sm:gap-3 w-full sm:w-auto">
+                                    <div class="flex-1 sm:flex-none min-w-[130px]">
+                                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Dari Tanggal</label>
+                                        <input type="date" x-model="reportStartDate" class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
+                                    </div>
+                                    <div class="flex-1 sm:flex-none min-w-[130px]">
+                                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Sampai Tanggal</label>
+                                        <input type="date" x-model="reportEndDate" class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
+                                    </div>
+                                    <button type="button" @click="reportSubTab === 'commissions' ? loadCommissionReport() : (repPage = 1, loadReports())" class="w-full sm:w-auto px-4 py-1.5 h-[30px] bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">
+                                        Tampilkan
+                                    </button>
                                 </div>
-                                <div class="flex-1 sm:flex-none min-w-[130px]">
-                                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Sampai Tanggal</label>
-                                    <input type="date" x-model="reportEndDate" class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Cepat:</span>
+                                    <button type="button" @click="applyReportPreset('today')" class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] text-[10px] font-semibold text-slate-600 transition">Hari Ini</button>
+                                    <button type="button" @click="applyReportPreset('7d')" class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] text-[10px] font-semibold text-slate-600 transition">7 Hari</button>
+                                    <button type="button" @click="applyReportPreset('month')" class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] text-[10px] font-semibold text-slate-600 transition">Bulan Ini</button>
+                                    <button type="button" @click="applyReportPreset('last_month')" class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] text-[10px] font-semibold text-slate-600 transition">Bulan Lalu</button>
+                                    <button type="button" @click="applyReportPreset('year')" class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] text-[10px] font-semibold text-slate-600 transition">Tahun Ini</button>
                                 </div>
-                                <button type="button" @click="reportSubTab === 'commissions' ? loadCommissionReport() : (repPage = 1, loadReports())" class="w-full sm:w-auto px-4 py-1.5 h-[30px] bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">
-                                    Tampilkan
-                                </button>
                             </div>
                         </template>
                         <div x-show="reportSubTab === 'shifts'" class="text-xs text-slate-600" x-cloak>
@@ -1088,6 +1140,12 @@
                             <button x-show="receivableSearch" type="button" @click="receivableSearch = ''" class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 text-xs">✕</button>
                         </div>
 
+                        <button x-show="user.role === 'owner' && reportSubTab === 'summary'" type="button"
+                            @click="printProfitLossReport()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-md text-xs font-semibold transition" x-cloak>
+                            <svg class="w-3.5 h-3.5 text-[#0D7A5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                            <span>Cetak Laba Rugi</span>
+                        </button>
                         <button x-show="isOptInFeatureActive('feature_export_reports') && ['summary', 'shifts'].includes(reportSubTab)" type="button"
                             @click="exportCsvReport(reportSubTab === 'shifts' ? 'shifts' : (user.role === 'owner' ? 'profit' : 'sales'))"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-md text-xs font-semibold transition" x-cloak>
@@ -1119,66 +1177,321 @@
                     </div>
                 </div>
 
-                <!-- Owner Profit + HPP View -->
+                <!-- Owner Profit + Detailed P&L (Laba Rugi) View -->
                 <template x-if="user.role === 'owner' && reportSubTab === 'summary'">
-                    <div class="flex-1 min-h-0 flex flex-col gap-4 lg:overflow-hidden">
+                    <div class="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-0.5">
+                        <!-- Verdict Banner: Untung / Rugi / Impas -->
+                        <div class="shrink-0 rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                            :class="Number(plSummary.net_profit || 0) < 0 ? 'bg-rose-50/90 border-rose-200' : (Number(plSummary.net_profit || 0) > 0 ? 'bg-[#E6F4EF]/80 border-[#0D7A5F]/25' : 'bg-slate-50 border-slate-200')">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
+                                        :class="Number(plSummary.net_profit || 0) < 0 ? 'bg-rose-600 text-white' : (Number(plSummary.net_profit || 0) > 0 ? 'bg-[#0D7A5F] text-white' : 'bg-slate-600 text-white')"
+                                        x-text="Number(plSummary.net_profit || 0) < 0 ? 'POSISI RUGI (DEFISIT)' : (Number(plSummary.net_profit || 0) > 0 ? 'POSISI UNTUNG (PROFIT)' : 'POSISI IMPAS (BREAK-EVEN)')"></span>
+                                    <span class="text-xs font-semibold text-slate-600" x-text="(plSummary.start_date || reportStartDate) + ' s/d ' + (plSummary.end_date || reportEndDate)"></span>
+                                    <span class="text-[11px] text-slate-500 font-tabular" x-text="'· ' + (plSummary.transaction_count || 0) + ' transaksi lunas'"></span>
+                                </div>
+                                <div class="flex flex-wrap items-baseline gap-2.5">
+                                    <span class="text-xl sm:text-2xl font-extrabold font-tabular"
+                                        :class="Number(plSummary.net_profit || 0) < 0 ? 'text-rose-700' : 'text-[#0D2620]'"
+                                        x-text="formatRupiah(plSummary.net_profit || 0)"></span>
+                                    <span class="text-xs font-semibold"
+                                        :class="Number(plSummary.net_profit || 0) < 0 ? 'text-rose-700' : 'text-[#0D7A5F]'"
+                                        x-text="'Margin Bersih ' + (plSummary.net_margin_percentage ?? 0) + '% · Rasio Beban ' + (plSummary.expense_ratio_percentage ?? 0) + '%'"></span>
+                                </div>
+                                <p x-show="Number(plSummary.net_profit || 0) < 0" class="text-[11px] text-rose-700 font-medium" x-cloak>
+                                    Usaha membutuhkan tambahan laba kotor sebesar <strong class="font-tabular" x-text="formatRupiah(plSummary.break_even_gap || 0)"></strong> lagi agar kembali impas (Break-Even).
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button x-show="isOptInFeatureActive('feature_expenses_cashflow')" type="button" @click="openExpenseModalWithPreset('Listrik & PLN', 'utilities')"
+                                    class="px-3.5 py-2 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition shadow-xs">
+                                    + Catat Biaya (Listrik / Gaji / Sewa)
+                                </button>
+                                <button x-show="!isOptInFeatureActive('feature_expenses_cashflow')" type="button" @click="enableExpensesCashflowFeature()"
+                                    class="px-3.5 py-2 bg-[#0D2620] hover:bg-[#173A31] text-white rounded-md text-xs font-bold transition shadow-xs" x-cloak>
+                                    Aktifkan Pencatatan Listrik / Gaji / Sewa
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4 Top KPI Cards -->
                         <div class="shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
                             <div class="p-4">
-                                <span class="text-[11px] font-semibold text-slate-500">Total Omset</span>
-                                <div class="text-lg font-bold text-slate-900 mt-0.5 font-tabular" x-text="formatRupiah(profitData.summary ? profitData.summary.total_revenue : 0)"></div>
+                                <span class="text-[11px] font-semibold text-slate-500">Omset Usaha Bersih (Net Sales)</span>
+                                <div class="text-lg font-bold text-slate-900 mt-0.5 font-tabular" x-text="formatRupiah(plSummary.total_revenue || 0)"></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 font-tabular" x-text="'Kotor: ' + formatRupiah(plSummary.gross_sales || 0) + ' · Diskon: -' + formatRupiah(plSummary.total_discount || 0)"></div>
                             </div>
                             <div class="p-4">
-                                <span class="text-[11px] font-semibold text-slate-500">Total HPP (Modal)</span>
-                                <div class="text-lg font-bold text-slate-600 mt-0.5 font-tabular" x-text="formatRupiah(profitData.summary ? profitData.summary.total_cogs : 0)"></div>
+                                <span class="text-[11px] font-semibold text-slate-500">Total HPP (Modal Terjual)</span>
+                                <div class="text-lg font-bold text-slate-700 mt-0.5 font-tabular" x-text="formatRupiah(plSummary.total_cogs || 0)"></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 font-tabular" x-text="'Laba Kotor: ' + formatRupiah(plSummary.total_gross_profit || 0) + ' (' + (plSummary.gross_margin_percentage ?? plSummary.profit_margin_percentage ?? 0) + '%)'"></div>
                             </div>
                             <div class="p-4">
-                                <span class="text-[11px] font-semibold text-slate-500">Estimasi Laba Kotor</span>
-                                <div class="text-lg font-bold text-[#0D7A5F] mt-0.5 font-tabular" x-text="formatRupiah(profitData.summary ? profitData.summary.total_gross_profit : 0)"></div>
+                                <span class="text-[11px] font-semibold text-slate-500">Total Beban Operasional &amp; Gaji</span>
+                                <div class="text-lg font-bold text-rose-700 mt-0.5 font-tabular" x-text="formatRupiah(plSummary.total_operating_cost || 0)"></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 font-tabular" x-text="'Biaya: ' + formatRupiah(plSummary.total_expenses || 0) + ' · Komisi: ' + formatRupiah(plSummary.total_commission || 0)"></div>
                             </div>
                             <div class="p-4">
-                                <span class="text-[11px] font-semibold text-slate-500">Margin Laba</span>
-                                <div class="text-lg font-bold text-slate-900 mt-0.5 font-tabular" x-text="(profitData.summary ? profitData.summary.profit_margin_percentage : 0) + '%'"></div>
+                                <span class="text-[11px] font-semibold text-slate-500">Pajak &amp; Piutang (Non-Laba)</span>
+                                <div class="text-lg font-bold text-slate-900 mt-0.5 font-tabular" x-text="formatRupiah(plSummary.total_tax_collected || 0)"></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 font-tabular" x-text="'Service: ' + formatRupiah(plSummary.total_service_charge || 0) + ' · Kasbon: ' + formatRupiah(plSummary.total_receivable_outstanding || 0)"></div>
                             </div>
                         </div>
 
-                        <div x-show="isOptInFeatureActive('feature_expenses_cashflow') || isOptInFeatureActive('feature_staff_commission')" x-cloak
-                            class="shrink-0 grid grid-cols-1 sm:grid-cols-3 bg-[#E6F4EF]/50 border border-[#0D7A5F]/20 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#0D7A5F]/15">
-                            <div class="p-3.5">
-                                <span class="text-[11px] font-semibold text-slate-600">Biaya Operasional (Expenses)</span>
-                                <div class="text-base font-bold text-rose-700 mt-0.5 font-tabular" x-text="formatRupiah(profitData.summary ? profitData.summary.total_expenses : 0)"></div>
+                        <!-- Itemized Income Statement + Expense Category Breakdown -->
+                        <div class="shrink-0 grid grid-cols-1 xl:grid-cols-12 gap-4">
+                            <!-- Left: Structural Income Statement (Laporan Laba Rugi) -->
+                            <div class="xl:col-span-7 bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col">
+                                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#0D2620]">Rincian Laporan Laba Rugi (Income Statement)</h3>
+                                        <p class="text-[11px] text-slate-500">Struktur perhitungan omset, modal barang/resep, biaya operasional, hingga untung/rugi bersih</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                        :class="Number(plSummary.net_profit || 0) < 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-[#0D7A5F]'"
+                                        x-text="plSummary.profit_status_label || 'Ringkasan P&L'"></span>
+                                </div>
+                                <div class="divide-y divide-slate-100 text-xs">
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-semibold text-slate-800">1. Penjualan Kotor (Gross Sales)</span>
+                                            <div class="text-[11px] text-slate-400">Total harga jual barang &amp; jasa sebelum diskon</div>
+                                        </div>
+                                        <span class="font-bold font-tabular text-slate-900" x-text="formatRupiah(plSummary.gross_sales || 0)"></span>
+                                    </div>
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-slate-600">
+                                        <span>2. Potongan / Diskon Transaksi</span>
+                                        <span class="font-semibold font-tabular text-amber-700" x-text="'- ' + formatRupiah(plSummary.total_discount || 0)"></span>
+                                    </div>
+                                    <div x-show="Number(plSummary.refund_amount || 0) > 0" class="px-4 py-2.5 flex items-center justify-between gap-2 text-slate-600" x-cloak>
+                                        <span x-text="'3. Refund Pelanggan (' + (plSummary.refund_count || 0) + ' transaksi)'"></span>
+                                        <span class="font-semibold font-tabular text-rose-700" x-text="'- ' + formatRupiah(plSummary.refund_amount || 0)"></span>
+                                    </div>
+                                    <div class="px-4 py-2.5 bg-slate-50/80 flex items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-bold text-[#0D2620]">A. Omset Usaha Bersih (Net Revenue)</span>
+                                            <div class="text-[11px] text-slate-500 font-tabular" x-text="'Produk: ' + formatRupiah(plSummary.product_revenue || 0) + ' · Jasa: ' + formatRupiah(plSummary.service_revenue || 0)"></div>
+                                        </div>
+                                        <span class="font-bold font-tabular text-slate-900" x-text="formatRupiah(plSummary.total_revenue || 0)"></span>
+                                    </div>
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-slate-700">
+                                        <div>
+                                            <span class="font-semibold">B. Harga Pokok Penjualan (HPP / Modal Terjual)</span>
+                                            <div class="text-[11px] text-slate-400 font-tabular" x-text="'Modal Produk & Resep: ' + formatRupiah(plSummary.product_cogs || 0) + (Number(plSummary.service_cogs || 0) > 0 ? ' · Jasa: ' + formatRupiah(plSummary.service_cogs || 0) : '')"></div>
+                                        </div>
+                                        <span class="font-semibold font-tabular text-rose-700" x-text="'- ' + formatRupiah(plSummary.total_cogs || 0)"></span>
+                                    </div>
+                                    <div class="px-4 py-2.5 bg-[#E6F4EF]/50 flex items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-bold text-[#0D7A5F]">C. Laba Kotor (Gross Profit)</span>
+                                            <div class="text-[11px] text-slate-500 font-tabular" x-text="'Margin Kotor: ' + (plSummary.gross_margin_percentage ?? plSummary.profit_margin_percentage ?? 0) + '%'"></div>
+                                        </div>
+                                        <span class="font-bold font-tabular text-[#0D7A5F]" x-text="formatRupiah(plSummary.total_gross_profit || 0)"></span>
+                                    </div>
+
+                                    <!-- Operating Expenses Breakdown -->
+                                    <div class="px-4 py-2 bg-slate-50/50 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+                                        <span>D. Pengurangan Biaya Operasional &amp; Overhead</span>
+                                        <span class="font-tabular" x-text="plSummary.expense_count ? (plSummary.expense_count + ' pos biaya') : ''"></span>
+                                    </div>
+                                    <template x-if="!isOptInFeatureActive('feature_expenses_cashflow')">
+                                        <div class="px-4 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-2">
+                                            <span class="text-[11px] text-amber-900">Pencatatan biaya listrik, gaji karyawan, air &amp; sewa belum diaktifkan.</span>
+                                            <button type="button" @click="enableExpensesCashflowFeature()" class="px-2.5 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded text-[11px] font-bold transition">Aktifkan Sekarang</button>
+                                        </div>
+                                    </template>
+                                    <template x-for="grp in plExpenseGroups" :key="'plgrp-' + grp.cost_group">
+                                        <div class="px-4 py-2 pl-6 flex items-center justify-between gap-2 text-slate-700">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+                                                <span class="truncate" x-text="grp.label"></span>
+                                                <span class="text-[10px] text-slate-400 shrink-0 font-tabular" x-text="'(' + grp.count + ' catatan · ' + grp.share_percentage + '%)'"></span>
+                                            </div>
+                                            <span class="font-semibold font-tabular text-rose-700 shrink-0" x-text="'- ' + formatRupiah(grp.total)"></span>
+                                        </div>
+                                    </template>
+                                    <div x-show="isOptInFeatureActive('feature_expenses_cashflow') && plExpenseGroups.length === 0" class="px-4 py-2.5 pl-6 text-[11px] text-slate-400 flex items-center justify-between gap-2" x-cloak>
+                                        <span>Belum ada biaya listrik, gaji, sewa, atau operasional dicatat pada rentang tanggal ini.</span>
+                                        <button type="button" @click="openExpenseModalWithPreset('Gaji Karyawan', 'payroll')" class="text-[#0D7A5F] font-bold hover:underline shrink-0">+ Tambah</button>
+                                    </div>
+                                    <div x-show="plSummary.commission_feature_enabled || Number(plSummary.total_commission || 0) > 0" class="px-4 py-2 pl-6 flex items-center justify-between gap-2 text-slate-700" x-cloak>
+                                        <span>Komisi Layanan Jasa Staf</span>
+                                        <span class="font-semibold font-tabular text-amber-700" x-text="'- ' + formatRupiah(plSummary.total_commission || 0)"></span>
+                                    </div>
+                                    <div x-show="Number(plSummary.waste_loss || 0) > 0" class="px-4 py-2 pl-6 flex items-center justify-between gap-2 text-slate-700" x-cloak>
+                                        <span x-text="'Kerugian Bahan Basi / Terbuang (' + (plSummary.waste_count || 0) + ' log)'"></span>
+                                        <span class="font-semibold font-tabular text-rose-700" x-text="'- ' + formatRupiah(plSummary.waste_loss || 0)"></span>
+                                    </div>
+                                    <div class="px-4 py-3.5 flex items-center justify-between gap-2"
+                                        :class="Number(plSummary.net_profit || 0) < 0 ? 'bg-rose-50' : 'bg-[#0D2620] text-white'">
+                                        <div>
+                                            <span class="font-extrabold text-xs sm:text-sm uppercase tracking-wide"
+                                                :class="Number(plSummary.net_profit || 0) < 0 ? 'text-rose-800' : 'text-white'"
+                                                x-text="Number(plSummary.net_profit || 0) < 0 ? 'E. Kerugian Bersih Usaha (Net Loss)' : 'E. Keuntungan Bersih Usaha (Net Profit)'"></span>
+                                            <div class="text-[11px] font-tabular"
+                                                :class="Number(plSummary.net_profit || 0) < 0 ? 'text-rose-600' : 'text-emerald-300'"
+                                                x-text="'Total Pengurang Operasional: ' + formatRupiah(plSummary.total_operating_cost || 0) + ' · Net Margin ' + (plSummary.net_margin_percentage ?? 0) + '%'"></div>
+                                        </div>
+                                        <span class="text-base sm:text-lg font-extrabold font-tabular"
+                                            :class="Number(plSummary.net_profit || 0) < 0 ? 'text-rose-700' : 'text-emerald-300'"
+                                            x-text="formatRupiah(plSummary.net_profit || 0)"></span>
+                                    </div>
+                                    <!-- Non-operating / Audit footnotes -->
+                                    <div class="px-4 py-2.5 bg-slate-50 text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1 font-tabular">
+                                        <span x-text="'Nota Void / Batal: ' + (plSummary.void_count || 0) + ' (' + formatRupiah(plSummary.void_amount || 0) + ')'"></span>
+                                        <span x-text="'Pembulatan: ' + formatRupiah(plSummary.total_rounding || 0)"></span>
+                                        <span x-text="'Kas Laci (+Masuk/-Keluar): +' + formatRupiah(plSummary.cash_in_drawer || 0) + ' / -' + formatRupiah(plSummary.cash_out_drawer || 0)"></span>
+                                        <span x-show="Number(plSummary.stock_adjustment_loss_info || 0) > 0" x-text="'Info Selisih Stok Opname Turun: ' + formatRupiah(plSummary.stock_adjustment_loss_info || 0)" x-cloak></span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="p-3.5">
-                                <span class="text-[11px] font-semibold text-slate-600">Komisi Layanan Jasa Staf</span>
-                                <div class="text-base font-bold text-amber-700 mt-0.5 font-tabular" x-text="formatRupiah(profitData.summary ? profitData.summary.total_commission : 0)"></div>
-                            </div>
-                            <div class="p-3.5">
-                                <span class="text-[11px] font-bold text-[#0D7A5F]">Estimasi Laba Bersih (Net Profit)</span>
-                                <div class="text-base font-bold mt-0.5 font-tabular" :class="(profitData.summary && Number(profitData.summary.net_profit) < 0) ? 'text-rose-700' : 'text-[#0D2620]'" x-text="formatRupiah(profitData.summary ? profitData.summary.net_profit : 0)"></div>
+
+                            <!-- Right: Categorized Operating Expense & Quick Record Panel -->
+                            <div class="xl:col-span-5 bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col">
+                                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#0D2620]">Rincian Beban Operasional</h3>
+                                        <p class="text-[11px] text-slate-500">Proporsi gaji, listrik, air, sewa &amp; biaya harian</p>
+                                    </div>
+                                    <button type="button" @click="setTab('expenses')" x-show="isOptInFeatureActive('feature_expenses_cashflow')"
+                                        class="text-[11px] font-bold text-[#0D7A5F] hover:underline shrink-0" x-cloak>Kelola Semua →</button>
+                                </div>
+                                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                                    <div class="space-y-2.5">
+                                        <!-- Highlight 4 main expense pillars -->
+                                        <div class="grid grid-cols-2 gap-2 text-xs">
+                                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                                                <div class="text-[10px] font-bold uppercase text-slate-500">Gaji &amp; SDM</div>
+                                                <div class="text-sm font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(plSummary.payroll_expenses || 0)"></div>
+                                            </div>
+                                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                                                <div class="text-[10px] font-bold uppercase text-slate-500">Listrik, Air &amp; Wi-Fi</div>
+                                                <div class="text-sm font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(plSummary.utility_expenses || 0)"></div>
+                                            </div>
+                                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                                                <div class="text-[10px] font-bold uppercase text-slate-500">Sewa &amp; Gedung</div>
+                                                <div class="text-sm font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(plSummary.rent_expenses || 0)"></div>
+                                            </div>
+                                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                                                <div class="text-[10px] font-bold uppercase text-slate-500">Operasional &amp; Lainnya</div>
+                                                <div class="text-sm font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(Math.max(0, Number(plSummary.total_expenses || 0) - Number(plSummary.payroll_expenses || 0) - Number(plSummary.utility_expenses || 0) - Number(plSummary.rent_expenses || 0)))"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Specific category bars -->
+                                        <div class="pt-1 space-y-2 max-h-[210px] overflow-y-auto custom-scrollbar pr-1">
+                                            <template x-for="cat in plExpenseCategories" :key="'plcat-' + cat.category">
+                                                <div class="space-y-1">
+                                                    <div class="flex items-center justify-between text-[11px]">
+                                                        <span class="font-semibold text-slate-700 truncate pr-2" x-text="cat.category + ' (' + cat.count + ')'"></span>
+                                                        <span class="font-bold font-tabular text-rose-700 shrink-0" x-text="formatRupiah(cat.total) + ' · ' + cat.share_percentage + '%'"></span>
+                                                    </div>
+                                                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-rose-500 rounded-full" :style="'width: ' + Math.min(100, Math.max(4, Number(cat.share_percentage || 0))) + '%'"></div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                            <div x-show="plExpenseCategories.length === 0" class="py-5 text-center text-[11px] text-slate-400">
+                                                Belum ada rincian beban per kategori pada periode ini.
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 1-click expense shortcuts -->
+                                    <div class="pt-2 border-t border-slate-100">
+                                        <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Catat Cepat Biaya Usaha</div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" @click="openExpenseModalWithPreset('Gaji Karyawan', 'payroll')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Gaji</button>
+                                            <button type="button" @click="openExpenseModalWithPreset('Listrik & PLN', 'utilities')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Listrik</button>
+                                            <button type="button" @click="openExpenseModalWithPreset('Air (PDAM)', 'utilities')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Air</button>
+                                            <button type="button" @click="openExpenseModalWithPreset('Internet & Wi-Fi', 'utilities')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Wi-Fi</button>
+                                            <button type="button" @click="openExpenseModalWithPreset('Sewa Tempat / Ruko', 'rent')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Sewa</button>
+                                            <button type="button" @click="openExpenseModalWithPreset('Kemasan & Perlengkapan', 'supplies')" class="px-2.5 py-1 rounded border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Kemasan</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="flex-1 min-h-[300px] lg:min-h-0 flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden">
+                        <!-- Daily Profit vs Expense Trend Chart -->
+                        <div x-show="(profitData.daily_breakdown || []).length > 0" class="shrink-0 bg-white border border-slate-200 rounded-lg p-4" x-cloak>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#0D2620]">Grafik Tren Laba Kotor, Biaya Operasional &amp; Laba Bersih Harian</h3>
+                                    <p class="text-[11px] text-slate-500">Pantau hari mana usaha mencetak profit maksimal atau terbebani tagihan besar (gaji/sewa/listrik)</p>
+                                </div>
+                                <span class="text-[11px] font-tabular text-slate-400" x-text="(profitData.daily_breakdown || []).length + ' hari aktif'"></span>
+                            </div>
+                            <div class="h-56 w-full overflow-hidden">
+                                <canvas id="profitTrendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Outlet Profit Comparison (when >1 outlet) -->
+                        <div x-show="plOutletBreakdown.length > 1" class="shrink-0 bg-white border border-slate-200 rounded-lg overflow-hidden" x-cloak>
+                            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-[#0D2620]">Performa Untung / Rugi per Outlet Cabang</span>
+                                <span class="text-[11px] text-slate-500" x-text="plOutletBreakdown.length + ' outlet'"></span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full min-w-[680px] text-left text-xs border-collapse">
+                                    <thead class="bg-slate-50/70 text-slate-500 text-[11px] font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2 px-4">Outlet Cabang</th>
+                                            <th class="py-2 px-4 text-center">Nota</th>
+                                            <th class="py-2 px-4 text-right">Omset Bersih</th>
+                                            <th class="py-2 px-4 text-right">HPP Modal</th>
+                                            <th class="py-2 px-4 text-right">Laba Kotor</th>
+                                            <th class="py-2 px-4 text-right">Biaya &amp; Komisi</th>
+                                            <th class="py-2 px-4 text-right">Laba / Rugi Bersih</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <template x-for="ob in plOutletBreakdown" :key="'plob-' + ob.outlet_id">
+                                            <tr class="hover:bg-slate-50/70">
+                                                <td class="py-2.5 px-4 font-semibold text-slate-900" x-text="ob.outlet_name"></td>
+                                                <td class="py-2.5 px-4 text-center font-tabular" x-text="ob.transaction_count"></td>
+                                                <td class="py-2.5 px-4 text-right font-tabular" x-text="formatRupiah(ob.net_revenue)"></td>
+                                                <td class="py-2.5 px-4 text-right font-tabular text-slate-600" x-text="formatRupiah(ob.total_cogs)"></td>
+                                                <td class="py-2.5 px-4 text-right font-tabular text-[#0D7A5F] font-semibold" x-text="formatRupiah(ob.gross_profit)"></td>
+                                                <td class="py-2.5 px-4 text-right font-tabular text-rose-700" x-text="formatRupiah(Number(ob.total_expenses || 0) + Number(ob.total_commission || 0) + Number(ob.waste_loss || 0))"></td>
+                                                <td class="py-2.5 px-4 text-right font-bold font-tabular" :class="Number(ob.net_profit || 0) < 0 ? 'text-rose-700' : 'text-[#0D2620]'" x-text="formatRupiah(ob.net_profit) + ' (' + ob.net_margin_percentage + '%)'"></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="shrink-0 min-h-[340px] flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden">
                             <div class="flex-1 min-h-0 overflow-auto custom-scrollbar">
                                 <table class="w-full min-w-[640px] text-left text-xs border-collapse">
                                     <thead class="bg-slate-50 text-slate-500 text-[11px] font-semibold border-b border-slate-200 sticky top-0 z-10">
                                         <tr>
-                                            <th class="py-2.5 px-4">Produk</th>
+                                            <th class="py-2.5 px-4">Produk / Jasa</th>
                                             <th class="py-2.5 px-4 text-center">Terjual</th>
                                             <th class="py-2.5 px-4 text-right">HPP</th>
                                             <th class="py-2.5 px-4 text-right">Harga Jual</th>
                                             <th class="py-2.5 px-4 text-right">Omset</th>
-                                            <th class="py-2.5 px-4 text-right">Laba Kotor</th>
+                                            <th class="py-2.5 px-4 text-right">Laba Kotor (Margin)</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100 text-[#0D2620]">
                                         <template x-for="item in paginatedReportRows" :key="item.product_name">
                                             <tr class="hover:bg-slate-50/70">
-                                                <td class="py-3 px-4 font-semibold text-slate-900" x-text="item.product_name"></td>
-                                                <td class="py-3 px-4 text-center font-bold" x-text="item.qty_sold"></td>
+                                                <td class="py-3 px-4 font-semibold text-slate-900">
+                                                    <span x-text="item.product_name"></span>
+                                                    <span x-show="item.item_type === 'service'" class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-50 text-[#0D7A5F] text-[10px] font-bold uppercase" x-cloak>Jasa</span>
+                                                </td>
+                                                <td class="py-3 px-4 text-center font-bold font-tabular" x-text="item.qty_sold"></td>
                                                 <td class="py-3 px-4 text-right font-tabular text-slate-600" x-text="formatRupiah(item.avg_buy_price)"></td>
                                                 <td class="py-3 px-4 text-right font-tabular text-slate-600" x-text="formatRupiah(item.avg_sell_price)"></td>
                                                 <td class="py-3 px-4 text-right font-tabular" x-text="formatRupiah(item.total_revenue)"></td>
-                                                <td class="py-3 px-4 text-right font-bold font-tabular text-[#0D7A5F]" x-text="formatRupiah(item.gross_profit)"></td>
+                                                <td class="py-3 px-4 text-right font-bold font-tabular text-[#0D7A5F]">
+                                                    <span x-text="formatRupiah(item.gross_profit)"></span>
+                                                    <span class="text-[10px] font-semibold text-slate-400 ml-1" x-text="'(' + (item.margin_percentage ?? (Number(item.total_revenue) > 0 ? Math.round((Number(item.gross_profit)/Number(item.total_revenue))*1000)/10 : 0)) + '%)'"></span>
+                                                </td>
                                             </tr>
                                         </template>
                                         <tr x-show="filteredReportRows.length === 0">
@@ -1501,7 +1814,7 @@
             </div>
 
             <!-- TAB OPT-IN A: KAS & PENGELUARAN (Starter+) -->
-            <div x-show="tab === 'expenses' && isOptInFeatureActive('feature_expenses_cashflow')" class="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto lg:overflow-hidden" x-cloak>
+            <div x-show="tab === 'expenses' && isOptInFeatureActive('feature_expenses_cashflow')" class="flex-1 min-h-0 flex flex-col gap-3.5 overflow-y-auto lg:overflow-hidden" x-cloak>
                 <div class="bg-white p-3.5 rounded-lg border border-slate-200 flex flex-col xl:flex-row xl:items-end justify-between gap-3 shrink-0">
                     <div class="flex flex-wrap items-end gap-2 sm:gap-3">
                         <div class="flex-1 sm:flex-none min-w-[130px]">
@@ -1517,7 +1830,7 @@
                     <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
                         <div class="relative flex-1 sm:flex-none" @click.outside="if (openDropdown === 'expTypeFilter') openDropdown = null">
                             <button type="button" @click="toggleDropdown('expTypeFilter')"
-                                class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 sm:min-w-[160px] justify-between transition">
+                                class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 sm:min-w-[150px] justify-between transition">
                                 <span class="truncate" x-text="activeExpenseTypeLabel"></span>
                                 <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" :class="openDropdown === 'expTypeFilter' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
@@ -1531,37 +1844,88 @@
                                 </template>
                             </div>
                         </div>
+                        <div class="relative flex-1 sm:flex-none" @click.outside="if (openDropdown === 'expGroupFilter') openDropdown = null">
+                            <button type="button" @click="toggleDropdown('expGroupFilter')"
+                                class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 sm:min-w-[175px] justify-between transition">
+                                <span class="truncate" x-text="activeExpenseGroupLabel"></span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" :class="openDropdown === 'expGroupFilter' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div x-show="openDropdown === 'expGroupFilter'" x-transition class="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1 max-h-60 overflow-y-auto custom-scrollbar">
+                                <template x-for="opt in expenseGroupFilterOptions" :key="'exg-' + opt.value">
+                                    <button type="button" @click="expenseGroupFilter = opt.value; openDropdown = null"
+                                        class="w-full px-3 py-2 text-left text-xs flex justify-between hover:bg-slate-50"
+                                        :class="expenseGroupFilter === opt.value ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
+                                        <span x-text="opt.label"></span><span x-show="expenseGroupFilter === opt.value">✓</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
                         <div class="relative w-full sm:w-auto">
-                            <input type="text" x-model="expenseSearch" placeholder="Cari kategori / keterangan..." class="pl-3 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs w-full sm:w-48 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
+                            <input type="text" x-model="expenseSearch" placeholder="Cari kategori / keterangan..." class="pl-3 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs w-full sm:w-44 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0D7A5F]">
                             <button x-show="expenseSearch" type="button" @click="expenseSearch = ''" class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 text-xs">✕</button>
                         </div>
+                        <button x-show="user && user.role === 'owner'" type="button" @click="copyPreviousMonthExpenses()" class="w-full sm:w-auto px-3 py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/40 text-[#0D2620] rounded-md text-xs font-semibold transition" x-cloak>Salin Biaya Rutin Bulan Lalu</button>
                         <button type="button" @click="openExpenseModal()" class="w-full sm:w-auto px-3.5 py-1.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">+ Catat Kas / Biaya</button>
                     </div>
                 </div>
 
-                <div class="shrink-0 grid grid-cols-1 sm:grid-cols-3 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-                    <div class="p-4">
+                <!-- 4-Card Summary including Gaji & Listrik/Sewa -->
+                <div class="shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                    <div class="p-3.5">
                         <span class="text-[11px] font-semibold text-slate-500">Total Biaya Operasional</span>
                         <div class="text-lg font-bold text-rose-700 font-tabular mt-0.5" x-text="formatRupiah(expenseSummary.total_expense || 0)"></div>
+                        <div class="text-[11px] text-slate-400 font-tabular" x-text="(expenseSummary.expense_count || 0) + ' pos pengeluaran'"></div>
                     </div>
-                    <div class="p-4">
-                        <span class="text-[11px] font-semibold text-slate-500">Kas Masuk Laci Shift</span>
-                        <div class="text-lg font-bold text-emerald-700 font-tabular mt-0.5" x-text="formatRupiah(expenseSummary.total_cash_in || 0)"></div>
+                    <div class="p-3.5">
+                        <span class="text-[11px] font-semibold text-slate-500">Gaji &amp; Tunjangan Karyawan</span>
+                        <div class="text-lg font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(expenseTabGroupTotal('payroll'))"></div>
+                        <div class="text-[11px] text-slate-400">Upah staf, lembur, bonus</div>
                     </div>
-                    <div class="p-4">
-                        <span class="text-[11px] font-semibold text-slate-500">Kas Keluar Laci Shift</span>
-                        <div class="text-lg font-bold text-amber-700 font-tabular mt-0.5" x-text="formatRupiah(expenseSummary.total_cash_out || 0)"></div>
+                    <div class="p-3.5">
+                        <span class="text-[11px] font-semibold text-slate-500">Listrik, Air, Wi-Fi &amp; Sewa</span>
+                        <div class="text-lg font-bold text-[#0D2620] font-tabular mt-0.5" x-text="formatRupiah(expenseTabGroupTotal('utilities') + expenseTabGroupTotal('rent'))"></div>
+                        <div class="text-[11px] text-slate-400 font-tabular" x-text="'Utilitas: ' + formatRupiah(expenseTabGroupTotal('utilities')) + ' · Sewa: ' + formatRupiah(expenseTabGroupTotal('rent'))"></div>
+                    </div>
+                    <div class="p-3.5">
+                        <span class="text-[11px] font-semibold text-slate-500">Mutasi Kas Laci Shift</span>
+                        <div class="text-sm font-bold font-tabular mt-1 flex items-center gap-2.5">
+                            <span class="text-emerald-700" x-text="'+ ' + formatRupiah(expenseSummary.total_cash_in || 0)"></span>
+                            <span class="text-slate-300">|</span>
+                            <span class="text-amber-700" x-text="'- ' + formatRupiah(expenseSummary.total_cash_out || 0)"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Terpisah dari beban laba rugi</div>
+                    </div>
+                </div>
+
+                <!-- Quick Category Templates + Active Group Breakdown -->
+                <div class="shrink-0 bg-white border border-slate-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Catat Cepat:</span>
+                        <button type="button" @click="openExpenseModalWithPreset('Gaji Karyawan', 'payroll')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Gaji Karyawan</button>
+                        <button type="button" @click="openExpenseModalWithPreset('Listrik & PLN', 'utilities')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Listrik / Token</button>
+                        <button type="button" @click="openExpenseModalWithPreset('Air (PDAM)', 'utilities')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Air PDAM</button>
+                        <button type="button" @click="openExpenseModalWithPreset('Internet & Wi-Fi', 'utilities')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Internet / Wi-Fi</button>
+                        <button type="button" @click="openExpenseModalWithPreset('Sewa Tempat / Ruko', 'rent')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Sewa Tempat</button>
+                        <button type="button" @click="openExpenseModalWithPreset('Kemasan & Perlengkapan', 'supplies')" class="px-2.5 py-1 rounded bg-slate-50 border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/50 text-[11px] font-semibold text-slate-700 transition">+ Kemasan / ATK</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5" x-show="(expenseSummary.by_cost_group || []).length > 0" x-cloak>
+                        <template x-for="bg in (expenseSummary.by_cost_group || []).slice(0, 4)" :key="'ebg-' + bg.cost_group">
+                            <button type="button" @click="expenseGroupFilter = (expenseGroupFilter === bg.cost_group ? 'all' : bg.cost_group)"
+                                class="px-2 py-0.5 rounded-full text-[10px] font-semibold border transition font-tabular"
+                                :class="expenseGroupFilter === bg.cost_group ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'"
+                                x-text="bg.label + ': ' + formatRupiah(bg.total)"></button>
+                        </template>
                     </div>
                 </div>
 
                 <div class="flex-1 min-h-[300px] lg:min-h-0 flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden">
                     <div class="flex-1 min-h-0 overflow-auto custom-scrollbar">
-                        <table class="w-full min-w-[640px] text-left text-xs border-collapse">
+                        <table class="w-full min-w-[740px] text-left text-xs border-collapse">
                             <thead class="bg-slate-50 text-slate-500 text-[11px] font-semibold border-b border-slate-200 sticky top-0 z-10">
                                 <tr>
                                     <th class="py-2.5 px-4">Tanggal</th>
-                                    <th class="py-2.5 px-4">Jenis &amp; Kategori</th>
-                                    <th class="py-2.5 px-4">Keterangan</th>
+                                    <th class="py-2.5 px-4">Jenis, Kategori &amp; Kelompok</th>
+                                    <th class="py-2.5 px-4">Keterangan &amp; Sumber Dana</th>
                                     <th class="py-2.5 px-4">Outlet &amp; Dicatat Oleh</th>
                                     <th class="py-2.5 px-4 text-right">Nominal</th>
                                     <th x-show="user.role === 'owner'" class="py-2.5 px-4 text-right">Aksi</th>
@@ -1572,15 +1936,25 @@
                                     <tr class="hover:bg-slate-50/70">
                                         <td class="py-3 px-4 font-tabular text-slate-500 whitespace-nowrap" x-text="ex.expense_date || '-'"></td>
                                         <td class="py-3 px-4">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase mr-1"
-                                                :class="ex.type === 'cash_in' ? 'bg-emerald-50 text-emerald-700' : (ex.type === 'cash_out' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-700')"
-                                                x-text="ex.type === 'cash_in' ? 'Kas Masuk' : (ex.type === 'cash_out' ? 'Kas Keluar' : 'Pengeluaran')"></span>
-                                            <span class="font-semibold text-slate-700" x-text="ex.category"></span>
+                                            <div class="flex flex-wrap items-center gap-1">
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                                                    :class="ex.type === 'cash_in' ? 'bg-emerald-50 text-emerald-700' : (ex.type === 'cash_out' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-700')"
+                                                    x-text="ex.type === 'cash_in' ? 'Kas Masuk' : (ex.type === 'cash_out' ? 'Kas Keluar' : 'Biaya')"></span>
+                                                <span class="font-semibold text-slate-800" x-text="ex.category"></span>
+                                            </div>
+                                            <div x-show="ex.cost_group_label && ex.type === 'expense'" class="text-[10px] text-slate-400 mt-0.5" x-text="ex.cost_group_label"></div>
                                         </td>
-                                        <td class="py-3 px-4" x-text="ex.description"></td>
+                                        <td class="py-3 px-4">
+                                            <div class="font-medium text-slate-800" x-text="ex.description"></div>
+                                            <div class="text-[10px] text-slate-400 mt-0.5 flex flex-wrap gap-2">
+                                                <span x-text="ex.payment_source_label || 'Tunai / Kas Usaha'"></span>
+                                                <span x-show="ex.reference_no" x-text="'Ref: ' + ex.reference_no" x-cloak></span>
+                                            </div>
+                                        </td>
                                         <td class="py-3 px-4 text-[11px] text-slate-500" x-text="(ex.outlet ? ex.outlet.name + ' · ' : '') + (ex.user ? ex.user.name : '')"></td>
                                         <td class="py-3 px-4 text-right font-bold font-tabular" :class="ex.type === 'cash_in' ? 'text-emerald-700' : 'text-rose-700'" x-text="formatRupiah(ex.amount)"></td>
-                                        <td x-show="user.role === 'owner'" class="py-3 px-4 text-right">
+                                        <td x-show="user.role === 'owner'" class="py-3 px-4 text-right whitespace-nowrap">
+                                            <button type="button" @click="openEditExpenseModal(ex)" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition mr-1">Edit</button>
                                             <button type="button" @click="deleteExpense(ex.id)" class="px-2.5 py-1 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[11px] font-semibold transition">Hapus</button>
                                         </td>
                                     </tr>
@@ -1588,16 +1962,16 @@
                                 <tr x-show="filteredExpensesList.length === 0">
                                     <td colspan="6" class="py-12 px-6 text-center">
                                         <div class="text-xs font-semibold text-slate-700">Belum ada catatan pengeluaran atau kas laci</div>
-                                        <p class="text-[11px] text-slate-400 mt-1 max-w-md mx-auto">Catat biaya listrik, sewa, gaji, atau arus kas laci harian agar laporan Laba Bersih otomatis terhitung.</p>
-                                        <button type="button" @click="openExpenseModal()" class="mt-3 px-4 py-1.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">+ Catat Kas / Biaya Pertama</button>
+                                        <p class="text-[11px] text-slate-400 mt-1 max-w-md mx-auto">Catat biaya listrik, sewa, gaji karyawan, internet, atau arus kas laci harian agar laporan Laba / Rugi Bersih akurat.</p>
+                                        <button type="button" @click="openExpenseModalWithPreset('Gaji Karyawan', 'payroll')" class="mt-3 px-4 py-1.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md text-xs font-bold transition">+ Catat Biaya / Gaji Pertama</button>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="shrink-0 bg-white border-t border-slate-200 px-5 py-2.5 flex items-center justify-between text-xs text-slate-500">
+                    <div class="shrink-0 bg-white border-t border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span x-text="'Menampilkan ' + filteredExpensesList.length + ' catatan kas & pengeluaran'"></span>
-                        <span class="text-[11px] text-slate-400">Biaya operasional otomatis memotong Laba Bersih</span>
+                        <span class="text-[11px] text-slate-400">Semua catatan berjenis Biaya Operasional otomatis memotong Laba Bersih di Laporan Laba Rugi</span>
                     </div>
                 </div>
             </div>
@@ -1963,7 +2337,19 @@
                                     x-text="editBusinessMode ? 'Batal' : 'Edit Profil'"></button>
                             </div>
                             <div x-show="!editBusinessMode" class="divide-y divide-slate-100">
-                                <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5 first:pt-1"><span class="text-slate-500 shrink-0">Nama Bisnis</span><b class="sm:text-right text-slate-900 break-words" x-text="business.name"></b></div>
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2.5 first:pt-1">
+                                    <span class="text-slate-500 shrink-0">Logo Usaha (Struk Hitam Putih)</span>
+                                    <div class="flex items-center gap-2.5 sm:justify-end">
+                                        <template x-if="business.logo_url">
+                                            <div class="flex items-center gap-2">
+                                                <img :src="business.logo_url" alt="Logo Usaha" class="h-10 w-10 rounded border border-slate-200 object-contain bg-white p-0.5">
+                                                <img :src="business.logo_url" alt="Preview Struk Hitam Putih" class="h-10 w-10 rounded border border-slate-300 object-contain bg-white p-0.5" style="filter: grayscale(100%) contrast(165%) brightness(95%);" title="Tampilan hitam putih saat dicetak di nota">
+                                            </div>
+                                        </template>
+                                        <span x-show="!business.logo_url" class="text-[11px] text-slate-400">Belum ada logo (nota pakai teks)</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5"><span class="text-slate-500 shrink-0">Nama Bisnis</span><b class="sm:text-right text-slate-900 break-words" x-text="business.name"></b></div>
                                 <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5"><span class="text-slate-500 shrink-0">Pemilik</span><b class="sm:text-right text-slate-900 break-words" x-text="business.owner_name"></b></div>
                                 <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5"><span class="text-slate-500 shrink-0">Email</span><b class="sm:text-right text-slate-900 break-all" x-text="business.email"></b></div>
                                 <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5"><span class="text-slate-500 shrink-0">Telepon</span><b class="sm:text-right text-slate-900" x-text="business.phone || '-'"></b></div>
@@ -1972,6 +2358,48 @@
                                 <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-4 py-2.5 last:pb-1"><span class="text-slate-500 shrink-0">Catatan Bawah Struk Default</span><b class="sm:text-right sm:max-w-[260px] text-slate-900 whitespace-pre-line break-words" x-text="business.receipt_footer || '-'"></b></div>
                             </div>
                             <form x-show="editBusinessMode" @submit.prevent="saveBusinessProfile()" class="space-y-3" x-cloak>
+                                <div class="p-3 bg-[#F7FAF9] border border-slate-200 rounded-lg space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div>
+                                            <label class="block text-[10px] font-bold uppercase text-[#0D2620]">Logo Usaha untuk Nota Struk</label>
+                                            <p class="text-[10px] text-slate-500">Logo bebas berwarna, otomatis diubah ke hitam putih (monokrom) saat menjadi nota.</p>
+                                        </div>
+                                        <button x-show="activeBusinessLogoPreview" type="button" @click="clearBusinessLogoSelection()"
+                                            class="px-2 py-1 rounded border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[10px] font-semibold shrink-0 transition">
+                                            Hapus Logo
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-3">
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <div class="w-14 h-14 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden p-1">
+                                                <img x-show="activeBusinessLogoPreview" :src="activeBusinessLogoPreview" alt="Preview Logo Asli" class="w-full h-full object-contain">
+                                                <span x-show="!activeBusinessLogoPreview" class="text-[10px] text-slate-400 text-center leading-tight">Belum ada</span>
+                                            </div>
+                                            <div x-show="activeBusinessLogoPreview" class="text-center" x-cloak>
+                                                <div class="w-14 h-14 rounded-lg border border-slate-800/30 bg-white flex items-center justify-center overflow-hidden p-1">
+                                                    <img :src="activeBusinessLogoPreview" alt="Preview Nota Hitam Putih" class="w-full h-full object-contain" style="filter: grayscale(100%) contrast(165%) brightness(95%);">
+                                                </div>
+                                                <span class="text-[9px] font-semibold text-slate-500 block mt-0.5">Hasil Nota B&amp;W</span>
+                                            </div>
+                                        </div>
+                                        <div class="flex-1 min-w-[190px]">
+                                            <input id="business-logo-input" type="file" x-ref="businessLogoInput" accept="image/png,image/jpeg,image/webp" @change="handleBusinessLogoFile($event)" class="sr-only">
+                                            <label for="business-logo-input"
+                                                class="flex items-center justify-between gap-2.5 px-3 py-2.5 bg-white border border-dashed border-[#0D7A5F]/45 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/35 rounded-lg cursor-pointer transition group">
+                                                <div class="flex items-center gap-2.5 min-w-0">
+                                                    <span class="w-8 h-8 rounded-md bg-[#E6F4EF] text-[#0D7A5F] group-hover:bg-[#0D7A5F] group-hover:text-white flex items-center justify-center shrink-0 transition">
+                                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                                                    </span>
+                                                    <div class="min-w-0 leading-tight">
+                                                        <div class="text-[11px] font-bold text-[#0D2620] truncate" x-text="businessLogoFile ? businessLogoFile.name : (activeBusinessLogoPreview ? 'Ganti File Logo' : 'Unggah Logo Usaha')"></div>
+                                                        <div class="text-[10px] text-slate-400 mt-0.5 truncate">PNG, JPG, WEBP · Maks. 2 MB</div>
+                                                    </div>
+                                                </div>
+                                                <span class="px-2.5 py-1 rounded-md bg-[#0D2620] text-white text-[10px] font-bold shrink-0 group-hover:bg-[#0D7A5F] transition" x-text="activeBusinessLogoPreview ? 'Ganti' : 'Pilih File'"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div>
                                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Nama Bisnis</label>
                                     <input type="text" x-model="businessForm.name" required class="w-full px-3 py-2 border border-slate-200 rounded-md">
@@ -3493,14 +3921,19 @@
             <form @submit.prevent="submitCreateProduct()" class="space-y-3 text-xs">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Foto / Gambar Produk (Wajib) *</label>
-                    <div class="flex items-center gap-3 p-2.5 bg-white border border-dashed border-[#0D7A5F]/40 rounded-md">
-                        <img :src="newProductPreview || '/assets/products/default-product.svg'" alt="Preview" class="w-14 h-14 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">
-                        <div class="flex-1 min-w-0">
-                            <input id="create-product-image" type="file" accept="image/png,image/jpeg,image/webp" required @change="onCreateProductFileChange($event)"
-                                class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-[#E6F4EF] file:text-[#0D7A5F] hover:file:bg-[#0D7A5F] hover:file:text-white cursor-pointer">
-                            <span class="block text-[10px] text-slate-400 mt-1">Format JPG, PNG, WEBP maksimal 2MB</span>
+                    <input id="create-product-image" type="file" accept="image/png,image/jpeg,image/webp" @change="onCreateProductFileChange($event)" class="sr-only">
+                    <label for="create-product-image"
+                        class="flex items-center gap-3 p-2.5 bg-white border border-dashed border-[#0D7A5F]/45 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/30 rounded-lg cursor-pointer transition group">
+                        <img :src="newProductPreview || '/assets/products/default-product.svg'" alt="Preview" class="w-14 h-14 rounded-md object-cover border border-slate-200 bg-slate-50 shrink-0">
+                        <div class="flex-1 min-w-0 leading-tight">
+                            <div class="text-xs font-bold text-[#0D2620] truncate" x-text="newProductFile ? newProductFile.name : 'Pilih Foto Produk / Menu'"></div>
+                            <span class="block text-[10px] text-slate-400 mt-1">Format JPG, PNG, WEBP maksimal 2 MB</span>
                         </div>
-                    </div>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#E6F4EF] text-[#0D7A5F] group-hover:bg-[#0D7A5F] group-hover:text-white text-[11px] font-bold shrink-0 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                            <span x-text="newProductFile ? 'Ganti' : 'Unggah'"></span>
+                        </span>
+                    </label>
                 </div>
                 <div x-show="businessFocusMode === 'both'">
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Jenis Item *</label>
@@ -3566,12 +3999,12 @@
                 </div>
                 <div class="grid gap-2" :class="(user && user.role === 'owner' && !newProduct.uses_recipe) ? 'grid-cols-2' : 'grid-cols-1'">
                     <div x-show="user && user.role === 'owner' && !newProduct.uses_recipe">
-                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1" x-text="newProduct.item_type === 'service' ? 'Biaya Modal Jasa (Opsional)' : 'Harga Beli / Modal *'"></label>
-                        <input type="number" x-model.number="newProduct.buy_price" :required="user && user.role === 'owner' && newProduct.item_type === 'product' && !newProduct.uses_recipe" min="0" placeholder="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded">
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1" x-text="newProduct.item_type === 'service' ? 'Biaya Modal Jasa (Rp, Opsional)' : 'Harga Beli / Modal (Rp) *'"></label>
+                        <input type="text" inputmode="numeric" :value="moneyInput(newProduct.buy_price)" @input="onMoney($event, (v) => newProduct.buy_price = v)" placeholder="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Harga Jual *</label>
-                        <input type="number" x-model.number="newProduct.sell_price" required min="0" placeholder="Harga Jual" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded">
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Harga Jual (Rp) *</label>
+                        <input type="text" inputmode="numeric" :value="moneyInput(newProduct.sell_price)" @input="onMoney($event, (v) => newProduct.sell_price = v)" required placeholder="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                 </div>
                 <div class="flex gap-2 pt-2">
@@ -3589,14 +4022,19 @@
             <form @submit.prevent="submitEditProduct()" class="space-y-3 text-xs">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Ganti Gambar Produk (Opsional)</label>
-                    <div class="flex items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-md">
-                        <img :src="editProductPreview || '/assets/products/default-product.svg'" alt="Preview" class="w-14 h-14 rounded object-cover border border-slate-200 bg-slate-50 shrink-0">
-                        <div class="flex-1 min-w-0">
-                            <input id="edit-product-image" type="file" accept="image/png,image/jpeg,image/webp" @change="onEditProductFileChange($event)"
-                                class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-semibold file:bg-[#E6F4EF] file:text-[#0D7A5F] cursor-pointer">
-                            <span class="block text-[10px] text-slate-400 mt-1">Biarkan kosong jika tidak ingin mengganti foto.</span>
+                    <input id="edit-product-image" type="file" accept="image/png,image/jpeg,image/webp" @change="onEditProductFileChange($event)" class="sr-only">
+                    <label for="edit-product-image"
+                        class="flex items-center gap-3 p-2.5 bg-white border border-dashed border-slate-300 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/25 rounded-lg cursor-pointer transition group">
+                        <img :src="editProductPreview || '/assets/products/default-product.svg'" alt="Preview" class="w-14 h-14 rounded-md object-cover border border-slate-200 bg-slate-50 shrink-0">
+                        <div class="flex-1 min-w-0 leading-tight">
+                            <div class="text-xs font-bold text-[#0D2620] truncate" x-text="editProductFile ? editProductFile.name : 'Biarkan foto saat ini atau klik untuk ganti'"></div>
+                            <span class="block text-[10px] text-slate-400 mt-1">JPG, PNG, WEBP · Opsional</span>
                         </div>
-                    </div>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-100 text-slate-700 group-hover:bg-[#0D7A5F] group-hover:text-white text-[11px] font-bold shrink-0 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                            <span>Ganti</span>
+                        </span>
+                    </label>
                 </div>
                 <div x-show="businessFocusMode === 'both'">
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Jenis Item *</label>
@@ -3649,12 +4087,12 @@
                 </div>
                 <div class="grid gap-2" :class="(user && user.role === 'owner' && !editProduct.uses_recipe) ? 'grid-cols-2' : 'grid-cols-1'">
                     <div x-show="user && user.role === 'owner' && !editProduct.uses_recipe">
-                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1" x-text="editProduct.item_type === 'service' ? 'Biaya Jasa / Modal (Opsional)' : 'Harga Beli'"></label>
-                        <input type="number" x-model.number="editProduct.buy_price" :required="user && user.role === 'owner' && editProduct.item_type === 'product' && !editProduct.uses_recipe" min="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded">
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1" x-text="editProduct.item_type === 'service' ? 'Biaya Jasa / Modal (Rp, Opsional)' : 'Harga Beli (Rp)'"></label>
+                        <input type="text" inputmode="numeric" :value="moneyInput(editProduct.buy_price)" @input="onMoney($event, (v) => editProduct.buy_price = v)" placeholder="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Harga Jual</label>
-                        <input type="number" x-model.number="editProduct.sell_price" required min="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded">
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Harga Jual (Rp)</label>
+                        <input type="text" inputmode="numeric" :value="moneyInput(editProduct.sell_price)" @input="onMoney($event, (v) => editProduct.sell_price = v)" required placeholder="0" class="w-full px-3 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                 </div>
                 <div class="flex gap-2 pt-2">
@@ -3693,7 +4131,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div x-show="user && user.role === 'owner'">
                         <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1" x-text="'Harga per ' + (ingredientForm.unit_name || 'satuan') + ' (Rp) *'"></label>
-                        <input type="number" step="0.01" min="0" x-model.number="ingredientForm.cost_per_unit" :required="user && user.role === 'owner'" class="w-full px-3 py-2 bg-white border border-slate-200 rounded font-tabular">
+                        <input type="text" inputmode="decimal" :value="moneyInput(ingredientForm.cost_per_unit, 4)" @input="onMoneyDecimal($event, (v) => ingredientForm.cost_per_unit = v)" placeholder="0 (cth: 15.000)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Batas Peringatan Stok</label>
@@ -3962,7 +4400,7 @@
                             </div>
                             <div class="flex-1">
                                 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Harga Satuan (Rp)</label>
-                                <input type="number" min="0" x-model.number="row.unit_price" required class="w-full px-2.5 py-1.5 border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
+                                <input type="text" inputmode="numeric" :value="moneyInput(row.unit_price)" @input="onMoney($event, (v) => row.unit_price = v)" required placeholder="0" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                             </div>
                             <button type="button" @click="wholesaleForm.tiers.splice(idx, 1)" class="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-md font-bold transition" title="Hapus tingkat">✕</button>
                         </div>
@@ -3997,10 +4435,20 @@
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Pilih File CSV *</label>
-                    <div class="p-3 bg-white border border-dashed border-[#0D7A5F]/45 rounded-lg">
-                        <input id="bulk-import-csv-file" type="file" accept=".csv,text/csv" required @change="bulkImportFile = $event.target.files[0] || null"
-                            class="block w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-[#E6F4EF] file:text-[#0D7A5F] hover:file:bg-[#0D7A5F] hover:file:text-white cursor-pointer">
-                    </div>
+                    <input id="bulk-import-csv-file" type="file" accept=".csv,text/csv" @change="bulkImportFile = $event.target.files[0] || null" class="sr-only">
+                    <label for="bulk-import-csv-file"
+                        class="flex items-center justify-between gap-3 p-3 bg-white border border-dashed border-[#0D7A5F]/45 hover:border-[#0D7A5F] hover:bg-[#E6F4EF]/30 rounded-lg cursor-pointer transition group">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-9 h-9 rounded-lg bg-[#E6F4EF] text-[#0D7A5F] group-hover:bg-[#0D7A5F] group-hover:text-white flex items-center justify-center shrink-0 transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            </span>
+                            <div class="min-w-0 leading-tight">
+                                <div class="text-xs font-bold text-[#0D2620] truncate" x-text="bulkImportFile ? bulkImportFile.name : 'Pilih File Katalog (.CSV)'"></div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">Format CSV dipisahkan koma (UTF-8)</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-md bg-[#0D2620] text-white group-hover:bg-[#0D7A5F] text-[11px] font-bold shrink-0 transition" x-text="bulkImportFile ? 'Ganti CSV' : 'Pilih File'"></span>
+                    </label>
                 </div>
                 <div class="flex items-center justify-between text-[11px]">
                     <span class="text-slate-500">Item baru otomatis memakai foto default hingga diperbarui.</span>
@@ -4016,11 +4464,11 @@
 
     <!-- Expense / Cash In-Out Modal (Starter+) -->
     <div x-show="showExpenseModal" @click.self="showExpenseModal = false" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
-        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-md w-full border overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-lg w-full border overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-[#0F1F1B] text-white px-5 py-4 flex items-center justify-between shrink-0">
                 <div>
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Kas &amp; Biaya Operasional</div>
-                    <h3 class="text-sm font-bold">Catat Pengeluaran / Kas Laci</h3>
+                    <h3 class="text-sm font-bold" x-text="expenseForm.id ? 'Edit Catatan Pengeluaran / Kas' : 'Catat Pengeluaran, Gaji &amp; Kas Laci'"></h3>
                 </div>
                 <button type="button" @click="showExpenseModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
             </div>
@@ -4028,7 +4476,7 @@
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Jenis Pencatatan *</label>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" @click="expenseForm.type = 'expense'" class="py-2 rounded-md border font-bold transition" :class="expenseForm.type === 'expense' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-white border-slate-200 text-slate-700'">Pengeluaran</button>
+                        <button type="button" @click="expenseForm.type = 'expense'" class="py-2 rounded-md border font-bold transition" :class="expenseForm.type === 'expense' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-white border-slate-200 text-slate-700'">Biaya Usaha</button>
                         <button type="button" @click="expenseForm.type = 'cash_out'" class="py-2 rounded-md border font-bold transition" :class="expenseForm.type === 'cash_out' ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700'">Kas Keluar</button>
                         <button type="button" @click="expenseForm.type = 'cash_in'" class="py-2 rounded-md border font-bold transition" :class="expenseForm.type === 'cash_in' ? 'bg-[#0D7A5F] border-[#0D7A5F] text-white' : 'bg-white border-slate-200 text-slate-700'">Kas Masuk</button>
                     </div>
@@ -4057,23 +4505,67 @@
                         <input type="date" x-model="expenseForm.expense_date" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
                     </div>
                 </div>
+                <div x-show="expenseForm.type === 'expense'" x-cloak>
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1.5">Pilih Cepat Pos Biaya (Opsional)</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="preset in expensePresetOptions" :key="'exppr-' + preset.category">
+                            <button type="button" @click="applyExpensePreset(preset.category, preset.cost_group)"
+                                class="px-2.5 py-1 rounded-md border text-[11px] font-semibold transition"
+                                :class="expenseForm.category === preset.category ? 'bg-[#0D7A5F] border-[#0D7A5F] text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D7A5F]'"
+                                x-text="preset.category"></button>
+                        </template>
+                    </div>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Kategori *</label>
-                        <input type="text" x-model="expenseForm.category" required placeholder="Listrik / Sewa / Gaji" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Kategori Biaya *</label>
+                        <input type="text" x-model="expenseForm.category" @input="expenseForm.cost_group = inferExpenseGroup(expenseForm.category)" required placeholder="Listrik / Sewa / Gaji Karyawan" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
+                    </div>
+                    <div x-show="expenseForm.type === 'expense'" class="relative" @click.outside="if (openDropdown === 'expCostGroup') openDropdown = null" x-cloak>
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Kelompok Laba Rugi *</label>
+                        <button type="button" @click="toggleDropdown('expCostGroup')"
+                            class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-[#0D7A5F] rounded-md text-left text-xs font-semibold text-[#0D2620] flex items-center justify-between gap-2 transition">
+                            <span class="truncate" x-text="selectedExpenseGroupLabel"></span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div x-show="openDropdown === 'expCostGroup'" x-transition class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-xl z-50 max-h-48 overflow-y-auto custom-scrollbar py-1">
+                            <template x-for="opt in expenseGroupFilterOptions.filter((x) => x.value !== 'all')" :key="'exmg-' + opt.value">
+                                <button type="button" @click="expenseForm.cost_group = opt.value; openDropdown = null"
+                                    class="w-full px-3 py-2 text-left text-xs flex justify-between hover:bg-slate-50"
+                                    :class="expenseForm.cost_group === opt.value ? 'bg-[#E6F4EF]/70 font-bold text-[#0D7A5F]' : 'text-[#0D2620]'">
+                                    <span class="truncate" x-text="opt.label"></span>
+                                    <span x-show="expenseForm.cost_group === opt.value">✓</span>
+                                </button>
+                            </template>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Nominal (Rp) *</label>
-                        <input type="number" min="1" x-model.number="expenseForm.amount" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
+                        <input type="text" inputmode="numeric" :value="moneyInput(expenseForm.amount)" @input="onMoney($event, (v) => expenseForm.amount = v)" required placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">No. Bukti / Referensi</label>
+                        <input type="text" x-model="expenseForm.reference_no" placeholder="Opsional (cth: PLN-12)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Sumber Dana Pembayaran</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        <template x-for="ps in expensePaymentSourceOptions" :key="'exps-' + ps.value">
+                            <button type="button" @click="expenseForm.payment_source = ps.value"
+                                class="py-1.5 px-2 rounded-md border text-[11px] font-semibold transition truncate"
+                                :class="expenseForm.payment_source === ps.value ? 'bg-[#0D2620] border-[#0D2620] text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'"
+                                x-text="ps.label"></button>
+                        </template>
                     </div>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Keterangan / Detail *</label>
-                    <input type="text" x-model="expenseForm.description" required placeholder="Keterangan pengeluaran (min 3 karakter)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
+                    <input type="text" x-model="expenseForm.description" required placeholder="Cth: Tagihan listrik bulan ini / Gaji 2 kasir" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md focus:outline-none focus:border-[#0D7A5F]">
                 </div>
                 <div class="flex gap-2 pt-2">
                     <button type="button" @click="showExpenseModal = false" class="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md font-semibold transition">Batal</button>
-                    <button type="submit" :disabled="isSaving" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md font-bold disabled:opacity-60 transition">Simpan Catatan</button>
+                    <button type="submit" :disabled="isSaving" class="flex-1 py-2.5 bg-[#0D7A5F] hover:bg-[#095C47] text-white rounded-md font-bold disabled:opacity-60 transition" x-text="expenseForm.id ? 'Perbarui Catatan' : 'Simpan Catatan'"></button>
                 </div>
             </form>
         </div>
@@ -4233,7 +4725,7 @@
                                 </div>
                             </div>
                             <input type="number" step="0.001" min="0.001" x-model.number="it.quantity" placeholder="Qty" class="w-20 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md text-right font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
-                            <input x-show="user && user.role === 'owner'" type="number" min="0" x-model.number="it.buy_price" placeholder="Harga Beli" class="w-28 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md text-right font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
+                            <input x-show="user && user.role === 'owner'" type="text" inputmode="numeric" :value="moneyInput(it.buy_price)" @input="onMoney($event, (v) => it.buy_price = v)" placeholder="Harga Beli" class="w-28 px-2.5 py-1.5 bg-white border border-slate-200 rounded-md text-right font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                             <button type="button" @click="if (purchaseForm.items.length > 1) purchaseForm.items.splice(idx, 1)" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md font-bold transition" title="Hapus baris">✕</button>
                         </div>
                     </template>
@@ -4281,7 +4773,7 @@
                         <label class="block text-[10px] font-bold uppercase text-[#3D544E]">Nominal Diterima (Rp) *</label>
                         <button type="button" @click="payReceivableForm.amount_paid = Number(payReceivableForm.max_due || 0)" class="text-[10px] font-bold text-[#0D7A5F] hover:underline">Lunasi Penuh</button>
                     </div>
-                    <input type="number" min="1" x-model.number="payReceivableForm.amount_paid" required placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
+                    <input type="text" inputmode="numeric" :value="moneyInput(payReceivableForm.amount_paid)" @input="onMoney($event, (v) => payReceivableForm.amount_paid = v)" required placeholder="0" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-md font-bold font-tabular focus:outline-none focus:border-[#0D7A5F]">
                 </div>
                 <div x-show="payReceivableForm.payment_method !== 'cash'">
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">No. Referensi / Bukti (Opsional)</label>
@@ -5345,6 +5837,7 @@ function dashboardApp() {
         previewIframeLoading: true,
         dashboardData: {},
         salesChartInstance: null,
+        profitChartInstance: null,
         productSubTab: 'products',
         productList: [],
         categories: [],
@@ -5434,6 +5927,42 @@ function dashboardApp() {
             { value: 'cash_in', label: 'Kas Masuk Laci' },
             { value: 'cash_out', label: 'Kas Keluar Laci' },
         ],
+        expenseGroupFilter: 'all',
+        expenseGroupFilterOptions: [
+            { value: 'all', label: 'Semua Kelompok Biaya' },
+            { value: 'payroll', label: 'Gaji & Tunjangan Karyawan' },
+            { value: 'utilities', label: 'Listrik, Air & Internet' },
+            { value: 'rent', label: 'Sewa Tempat & Gedung' },
+            { value: 'supplies', label: 'Kemasan & Perlengkapan' },
+            { value: 'maintenance', label: 'Perawatan & Servis' },
+            { value: 'marketing', label: 'Pemasaran & Promosi' },
+            { value: 'logistics', label: 'Transportasi & Ongkir' },
+            { value: 'tax_admin', label: 'Pajak, Bank & Retribusi' },
+            { value: 'other', label: 'Biaya Operasional Lainnya' },
+        ],
+        expensePresetOptions: [
+            { category: 'Gaji Karyawan', cost_group: 'payroll' },
+            { category: 'Bonus & Lembur Staf', cost_group: 'payroll' },
+            { category: 'Listrik & PLN', cost_group: 'utilities' },
+            { category: 'Air (PDAM)', cost_group: 'utilities' },
+            { category: 'Internet & Wi-Fi', cost_group: 'utilities' },
+            { category: 'Gas & Bahan Bakar', cost_group: 'utilities' },
+            { category: 'Sewa Tempat / Ruko', cost_group: 'rent' },
+            { category: 'Keamanan & Kebersihan', cost_group: 'rent' },
+            { category: 'Kemasan & Perlengkapan', cost_group: 'supplies' },
+            { category: 'Perawatan & Servis Alat', cost_group: 'maintenance' },
+            { category: 'Pemasaran & Iklan', cost_group: 'marketing' },
+            { category: 'Transportasi & Ongkir', cost_group: 'logistics' },
+            { category: 'Pajak, Bank & Retribusi', cost_group: 'tax_admin' },
+            { category: 'Stok Rusak / Kedaluwarsa', cost_group: 'other' },
+            { category: 'Operasional Lainnya', cost_group: 'other' },
+        ],
+        expensePaymentSourceOptions: [
+            { value: 'cash', label: 'Tunai / Kas' },
+            { value: 'bank_transfer', label: 'Transfer Bank' },
+            { value: 'ewallet', label: 'E-Wallet' },
+            { value: 'other', label: 'Lainnya' },
+        ],
         expenseSearch: '',
         purchaseSubTab: 'orders',
         poStatusFilter: 'all',
@@ -5452,7 +5981,7 @@ function dashboardApp() {
         showBulkImportModal: false,
         bulkImportFile: null,
         showExpenseModal: false,
-        expenseForm: { outlet_id: '', type: 'expense', category: 'Operasional', amount: 0, description: '', expense_date: localDateOffsetDash(0) },
+        expenseForm: { id: null, outlet_id: '', type: 'expense', category: 'Operasional', cost_group: 'other', amount: 0, payment_source: 'cash', reference_no: '', description: '', expense_date: localDateOffsetDash(0) },
         showSupplierModal: false,
         supplierForm: { name: '', contact_name: '', phone: '', address: '' },
         showPurchaseModal: false,
@@ -5461,6 +5990,9 @@ function dashboardApp() {
         payReceivableForm: { transaction_id: null, invoice_number: '', max_due: 0, payment_method: 'cash', amount_paid: 0, reference_number: '' },
         editBusinessMode: false,
         businessForm: { name: '', phone: '', address: '', tax_percentage: 11, receipt_footer: '' },
+        businessLogoFile: null,
+        businessLogoPreviewUrl: '',
+        removeBusinessLogoFlag: false,
         posFocusModeForm: 'both',
         featureSettingsForm: {
             pos_allow_discount: true,
@@ -5496,7 +6028,7 @@ function dashboardApp() {
         },
         tieredOptInToggleMeta: [
             { key: 'feature_expenses_cashflow', min_rank: 1, plan_label: 'Starter+', title: 'Pengeluaran Toko & Kas Laci (Laba Bersih)', desc: 'Catat biaya sewa/listrik/operasional serta kas masuk-keluar shift agar muncul laporan Laba Bersih.' },
-            { key: 'pos_auto_queue_number', min_rank: 1, plan_label: 'Starter+', title: 'Nomor Antrean Order Otomatis', desc: 'Cetak nomor antrean harian otomatis (#1, #2, dst.) di nota struk kasir.' },
+            { key: 'pos_auto_queue_number', min_rank: 1, plan_label: 'Starter+', title: 'Nomor Pesanan Otomatis (#001)', desc: 'Cetak nomor pesanan harian otomatis (Pesanan #001, #002, dst.) di nota struk kasir.' },
             { key: 'pos_whatsapp_receipt', min_rank: 1, plan_label: 'Starter+', title: 'Kirim Struk Ringkas via WhatsApp', desc: 'Tampilkan tombol cepat kirim rincian struk ke WhatsApp pelanggan di modal struk kasir.' },
             { key: 'pos_kitchen_ticket', min_rank: 1, plan_label: 'Starter+', title: 'Cetak Nota Dapur / Work Order', desc: 'Tombol cetak tiket pesanan ringkas tanpa harga untuk bagian dapur, kapster, atau produksi.' },
             { key: 'feature_stock_transfer', min_rank: 2, plan_label: 'Business+', title: 'Transfer Stok Antar-Cabang', desc: 'Aktifkan menu transfer perpindahan stok barang dari satu cabang ke cabang lainnya.' },
@@ -5675,16 +6207,46 @@ function dashboardApp() {
             }
             return 'bg-rose-50 text-rose-700 border border-rose-200';
         },
+        get overviewPl() {
+            return (this.dashboardData && this.dashboardData.monthly_profit_loss) ? this.dashboardData.monthly_profit_loss : {};
+        },
+        get plSummary() {
+            return (this.profitData && this.profitData.summary) ? this.profitData.summary : {};
+        },
+        get plExpenseGroups() {
+            return (this.profitData && Array.isArray(this.profitData.expense_by_group)) ? this.profitData.expense_by_group : [];
+        },
+        get plExpenseCategories() {
+            return (this.profitData && Array.isArray(this.profitData.expense_by_category)) ? this.profitData.expense_by_category : [];
+        },
+        get plOutletBreakdown() {
+            return (this.profitData && Array.isArray(this.profitData.outlet_breakdown)) ? this.profitData.outlet_breakdown : [];
+        },
         get activeExpenseTypeLabel() {
             const f = (this.expenseTypeFilterOptions || []).find((o) => o.value === this.expenseTypeFilter);
             return f ? f.label : 'Semua Jenis Kas';
+        },
+        get activeExpenseGroupLabel() {
+            const f = (this.expenseGroupFilterOptions || []).find((o) => o.value === this.expenseGroupFilter);
+            return f ? f.label : 'Semua Kelompok Biaya';
+        },
+        get selectedExpenseGroupLabel() {
+            const f = (this.expenseGroupFilterOptions || []).find((o) => o.value === this.expenseForm.cost_group);
+            return f ? f.label : 'Biaya Operasional Lainnya';
+        },
+        expenseTabGroupTotal(groupKey) {
+            const groups = (this.expenseSummary && Array.isArray(this.expenseSummary.by_cost_group)) ? this.expenseSummary.by_cost_group : [];
+            const found = groups.find((g) => g.cost_group === groupKey);
+            return found ? Number(found.total || 0) : 0;
         },
         get filteredExpensesList() {
             const q = (this.expenseSearch || '').trim().toLowerCase();
             return (this.expensesList || []).filter((ex) => {
                 if (this.expenseTypeFilter !== 'all' && ex.type !== this.expenseTypeFilter) return false;
+                if (this.expenseGroupFilter !== 'all' && (ex.cost_group || 'other') !== this.expenseGroupFilter) return false;
                 if (!q) return true;
                 return (ex.category || '').toLowerCase().includes(q) ||
+                    (ex.cost_group_label || '').toLowerCase().includes(q) ||
                     (ex.description || '').toLowerCase().includes(q) ||
                     ((ex.outlet && ex.outlet.name) || '').toLowerCase().includes(q) ||
                     ((ex.user && ex.user.name) || '').toLowerCase().includes(q);
@@ -6431,6 +6993,25 @@ function dashboardApp() {
                         await this.openCsChat(requestedChatId);
                     }
                 }
+            } catch (err) {
+                if (!err || err.message !== 'Expired') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Memuat Dashboard',
+                        text: (err && err.message) ? err.message : 'Koneksi ke server TANDHA POS gagal atau port sedang bentrok dengan aplikasi lain.',
+                        showCancelButton: true,
+                        confirmButtonText: 'Muat Ulang',
+                        cancelButtonText: 'Login Ulang',
+                        confirmButtonColor: '#0D7A5F',
+                    }).then((r) => {
+                        if (r.isConfirmed) {
+                            window.location.reload();
+                        } else if (r.dismiss === Swal.DismissReason.cancel) {
+                            localStorage.removeItem('pos_token');
+                            window.location.href = '/login';
+                        }
+                    });
+                }
             } finally {
                 this.isBooting = false;
             }
@@ -6588,30 +7169,31 @@ function dashboardApp() {
         },
         async loadInitialProfile() {
             const res = await this.authFetch('/api/me');
-            const data = await res.json();
-            if (data.status === 'success') {
-                this.user = data.data;
-                localStorage.setItem('pos_user', JSON.stringify(data.data));
-                this.business = data.data.business || {};
-                this.outlets = this.business.outlets || [];
-                window.__tandhaCanInstallApk = Boolean(this.business && this.business.can_install_apk);
-                this.businessForm = {
-                    name: this.business.name || '',
-                    phone: this.business.phone || '',
-                    address: this.business.address || '',
-                    tax_percentage: Number(this.business.tax_percentage ?? 11),
-                    receipt_footer: this.business.receipt_footer || '',
-                };
-                this.posFocusModeForm = ['product', 'service', 'both'].includes(this.business.pos_focus_mode)
-                    ? this.business.pos_focus_mode
-                    : 'both';
-                this.featureSettingsForm = {
-                    ...this.defaultFeatureSettings(),
-                    ...(this.business.feature_settings || {}),
-                };
-                this.syncConsultDefaultsFromBusiness();
-                this.syncAndroidCsBridge();
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || data.status !== 'success' || !data.data) {
+                throw new Error((data && data.message) ? data.message : `Respon server tidak valid (HTTP ${res.status}). Pastikan port server tidak bentrok dengan proyek lain.`);
             }
+            this.user = data.data;
+            localStorage.setItem('pos_user', JSON.stringify(data.data));
+            this.business = data.data.business || {};
+            this.outlets = this.business.outlets || [];
+            window.__tandhaCanInstallApk = Boolean(this.business && this.business.can_install_apk);
+            this.businessForm = {
+                name: this.business.name || '',
+                phone: this.business.phone || '',
+                address: this.business.address || '',
+                tax_percentage: Number(this.business.tax_percentage ?? 11),
+                receipt_footer: this.business.receipt_footer || '',
+            };
+            this.posFocusModeForm = ['product', 'service', 'both'].includes(this.business.pos_focus_mode)
+                ? this.business.pos_focus_mode
+                : 'both';
+            this.featureSettingsForm = {
+                ...this.defaultFeatureSettings(),
+                ...(this.business.feature_settings || {}),
+            };
+            this.syncConsultDefaultsFromBusiness();
+            this.syncAndroidCsBridge();
         },
         syncConsultDefaultsFromBusiness() {
             if (!this.business) return;
@@ -7189,8 +7771,11 @@ function dashboardApp() {
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true, ticks: { callback: (val) => 'Rp ' + (val / 1000) + 'k' } } }
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (c) => (c.dataset.label || '') + ': ' + this.formatRupiah(c.parsed.y) } }
+                    },
+                    scales: { y: { beginAtZero: true, ticks: { callback: (val) => this.formatRupiah(val) } } }
                 }
             });
         },
@@ -7472,12 +8057,84 @@ function dashboardApp() {
                 Swal.fire({ icon: 'error', title: 'Gagal Menyesuaikan Stok', text: e.message || 'Koneksi ke server terputus.', confirmButtonColor: '#0D7A5F' });
             }
         },
+        applyReportPreset(preset) {
+            const now = new Date();
+            const fmt = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            let start = new Date(now);
+            let end = new Date(now);
+            if (preset === '7d') {
+                start.setDate(now.getDate() - 6);
+            } else if (preset === 'month') {
+                start = new Date(now.getFullYear(), now.getMonth(), 1);
+            } else if (preset === 'last_month') {
+                start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                end = new Date(now.getFullYear(), now.getMonth(), 0);
+            } else if (preset === 'year') {
+                start = new Date(now.getFullYear(), 0, 1);
+            }
+            this.reportStartDate = fmt(start);
+            this.reportEndDate = fmt(end);
+            this.repPage = 1;
+            if (this.reportSubTab === 'commissions') {
+                this.loadCommissionReport();
+            } else {
+                this.loadReports();
+            }
+        },
+        renderProfitChart(daily) {
+            if (!Array.isArray(daily) || daily.length === 0 || typeof window.Chart === 'undefined') return;
+            const ctx = document.getElementById('profitTrendChart');
+            if (!ctx) return;
+            if (this.profitChartInstance) this.profitChartInstance.destroy();
+            this.profitChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: daily.map((d) => d.label || d.date),
+                    datasets: [
+                        {
+                            label: 'Laba Kotor',
+                            data: daily.map((d) => Number(d.gross_profit || 0)),
+                            backgroundColor: 'rgba(13, 122, 95, 0.78)',
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Biaya & Beban',
+                            data: daily.map((d) => Number(d.total_expenses || 0) + Number(d.total_commission || 0) + Number(d.waste_loss || 0)),
+                            backgroundColor: 'rgba(225, 29, 72, 0.72)',
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Laba/Rugi Bersih',
+                            type: 'line',
+                            data: daily.map((d) => Number(d.net_profit || 0)),
+                            borderColor: '#0D2620',
+                            backgroundColor: '#0D2620',
+                            borderWidth: 2,
+                            tension: 0.25,
+                            pointRadius: 3,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                        tooltip: { callbacks: { label: (c) => (c.dataset.label || '') + ': ' + this.formatRupiah(c.parsed.y) } },
+                    },
+                    scales: { y: { ticks: { callback: (val) => this.formatRupiah(val) } } },
+                },
+            });
+        },
         async loadReports() {
             const qs = `start_date=${this.reportStartDate}&end_date=${this.reportEndDate}${this.selectedOutletId ? '&outlet_id=' + this.selectedOutletId : ''}`;
             if (this.user && this.user.role === 'owner') {
                 const res = await this.authFetch(`/api/reports/profit?${qs}`);
                 const data = await res.json();
-                if (data.status === 'success') this.profitData = data.data;
+                if (data.status === 'success') {
+                    this.profitData = data.data;
+                    this.$nextTick(() => this.renderProfitChart((data.data && data.data.daily_breakdown) || []));
+                }
                 if (this.reportSubTab === 'shifts') await this.loadShiftHistory();
             } else {
                 if (this.hasFeature('admin_view_sales_report')) {
@@ -7760,15 +8417,64 @@ function dashboardApp() {
                 this.isSaving = false;
             }
         },
+        get activeBusinessLogoPreview() {
+            if (this.removeBusinessLogoFlag) return '';
+            if (this.businessLogoPreviewUrl) return this.businessLogoPreviewUrl;
+            return (this.business && this.business.logo_url) ? this.business.logo_url : '';
+        },
+        handleBusinessLogoFile(ev) {
+            const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                Swal.fire({ icon: 'warning', title: 'Ukuran Terlalu Besar', text: 'Ukuran file logo usaha maksimal 2 MB.', confirmButtonColor: '#0D7A5F' });
+                if (ev && ev.target) ev.target.value = '';
+                return;
+            }
+            if (this.businessLogoPreviewUrl && this.businessLogoPreviewUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(this.businessLogoPreviewUrl);
+            }
+            this.businessLogoFile = file;
+            this.businessLogoPreviewUrl = URL.createObjectURL(file);
+            this.removeBusinessLogoFlag = false;
+        },
+        clearBusinessLogoSelection() {
+            if (this.businessLogoPreviewUrl && this.businessLogoPreviewUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(this.businessLogoPreviewUrl);
+            }
+            this.businessLogoFile = null;
+            this.businessLogoPreviewUrl = '';
+            this.removeBusinessLogoFlag = true;
+            if (this.$refs && this.$refs.businessLogoInput) {
+                this.$refs.businessLogoInput.value = '';
+            }
+        },
         async saveBusinessProfile() {
             this.isSaving = true;
             try {
+                const fd = new FormData();
+                fd.append('name', this.businessForm.name || '');
+                fd.append('phone', this.businessForm.phone || '');
+                fd.append('address', this.businessForm.address || '');
+                fd.append('tax_percentage', String(this.businessForm.tax_percentage ?? 0));
+                fd.append('receipt_footer', this.businessForm.receipt_footer || '');
+                if (this.businessLogoFile) {
+                    fd.append('logo', this.businessLogoFile);
+                } else if (this.removeBusinessLogoFlag) {
+                    fd.append('remove_logo', '1');
+                }
                 const res = await this.authFetch('/api/business/profile', {
-                    method: 'PUT',
-                    body: JSON.stringify(this.businessForm),
+                    method: 'POST',
+                    body: fd,
                 });
                 const result = await res.json();
                 if (res.ok) {
+                    if (this.businessLogoPreviewUrl && this.businessLogoPreviewUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(this.businessLogoPreviewUrl);
+                    }
+                    this.businessLogoFile = null;
+                    this.businessLogoPreviewUrl = '';
+                    this.removeBusinessLogoFlag = false;
+                    if (this.$refs && this.$refs.businessLogoInput) this.$refs.businessLogoInput.value = '';
                     this.editBusinessMode = false;
                     await this.loadInitialProfile();
                     this.showSaveSuccessWithPreview('Profil Disimpan', result.message);
@@ -8417,7 +9123,11 @@ function dashboardApp() {
             URL.revokeObjectURL(url);
         },
         async submitBulkImportCsv() {
-            if (this.isSaving || !this.bulkImportFile) return;
+            if (this.isSaving) return;
+            if (!this.bulkImportFile) {
+                Swal.fire({ icon: 'warning', title: 'File CSV Belum Dipilih', text: 'Silakan pilih file CSV katalog produk terlebih dahulu.', confirmButtonColor: '#0D7A5F' });
+                return;
+            }
             this.isSaving = true;
             try {
                 const fd = new FormData();
@@ -8503,6 +9213,107 @@ function dashboardApp() {
                 this.isSaving = false;
             }
         },
+        inferExpenseGroup(categoryText) {
+            const cat = String(categoryText || '').toLowerCase().trim();
+            if (!cat) return 'other';
+            if (/(gaji|karyawan|staf|pegawai|upah|bonus|lembur|tunjangan|bpjs|thr|payroll)/.test(cat)) return 'payroll';
+            if (/(listrik|pln|token|air|pdam|internet|wifi|wi-fi|telepon|pulsa|gas|lpg)/.test(cat)) return 'utilities';
+            if (/(sewa|kontrak|ruko|kios|booth|tempat|gedung|lapak|keamanan|kebersihan|sampah)/.test(cat)) return 'rent';
+            if (/(kemasan|packaging|plastik|kertas|struk|thermal|atk|perlengkapan|sabun|tisu|cup)/.test(cat)) return 'supplies';
+            if (/(servis|service|perawatan|perbaikan|renovasi|maintenance|teknisi|sparepart)/.test(cat)) return 'maintenance';
+            if (/(iklan|promo|marketing|pemasaran|spanduk|brosur|ads|sosmed|endorse)/.test(cat)) return 'marketing';
+            if (/(transport|bensin|bbm|ongkir|ekspedisi|kurir|parkir|tol|kirim)/.test(cat)) return 'logistics';
+            if (/(pajak|pph|retribusi|admin|bank|qris|materai)/.test(cat)) return 'tax_admin';
+            return 'other';
+        },
+        applyExpensePreset(category, costGroup) {
+            this.expenseForm.type = 'expense';
+            this.expenseForm.category = category;
+            this.expenseForm.cost_group = costGroup || this.inferExpenseGroup(category);
+        },
+        async enableExpensesCashflowFeature(presetToOpen = null) {
+            if (!this.isPlanFeatureEligible('feature_expenses_cashflow')) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Fitur Paket Starter+',
+                    text: 'Aktifkan paket berlangganan aktif untuk mencatat biaya listrik, gaji karyawan, sewa & laba bersih.',
+                    confirmButtonText: 'Lihat Paket',
+                    showCancelButton: true,
+                    confirmButtonColor: '#0D7A5F',
+                }).then((r) => { if (r.isConfirmed) this.setTab('billing'); });
+                return;
+            }
+            const res = await this.authFetch('/api/business/settings', {
+                method: 'PUT',
+                body: JSON.stringify({ feature_settings: { feature_expenses_cashflow: true } }),
+            });
+            if (res.ok) {
+                this.featureSettingsForm.feature_expenses_cashflow = true;
+                await Promise.all([this.loadInitialProfile(), this.loadReports()]);
+                if (presetToOpen) {
+                    this.openExpenseModal(presetToOpen.category, presetToOpen.costGroup);
+                } else {
+                    Swal.fire({ icon: 'success', title: 'Pencatatan Biaya Aktif', text: 'Sekarang Anda bisa mencatat listrik, gaji karyawan, air, dan sewa untuk menghitung Laba/Rugi Bersih.', confirmButtonColor: '#0D7A5F' });
+                }
+            } else {
+                const err = await res.json().catch(() => ({}));
+                Swal.fire({ icon: 'error', title: 'Gagal Mengaktifkan', text: err.message || 'Tidak dapat mengaktifkan modul biaya operasional.', confirmButtonColor: '#0D7A5F' });
+            }
+        },
+        async openExpenseModalWithPreset(category, costGroup) {
+            if (!this.isOptInFeatureActive('feature_expenses_cashflow')) {
+                await this.enableExpensesCashflowFeature({ category, costGroup });
+                return;
+            }
+            this.openExpenseModal(category, costGroup);
+        },
+        printProfitLossReport() {
+            const s = this.plSummary || {};
+            const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const fmt = (n) => this.formatRupiah(n || 0);
+            const bizName = esc((this.business && this.business.name) ? this.business.name : 'Usaha TANDHA POS');
+            const groupsHtml = (this.plExpenseGroups || []).map((g) => `
+                <tr><td style="padding:6px 0 6px 14px;color:#334155;">${esc(g.label)} (${Number(g.count || 0)} catatan)</td><td style="text-align:right;font-variant-numeric:tabular-nums;color:#b91c1c;">- ${esc(fmt(g.total))}</td></tr>
+            `).join('') || '<tr><td style="padding:6px 0 6px 14px;color:#64748b;" colspan="2">Belum ada biaya operasional tercatat pada periode ini.</td></tr>';
+            const outletHtml = (this.plOutletBreakdown || []).length > 1 ? `
+                <h3 style="margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#0f172a;">Perbandingan Performa Outlet</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <thead><tr style="border-bottom:1px solid #cbd5e1;color:#475569;"><th style="text-align:left;padding:6px 4px;">Outlet</th><th style="text-align:right;padding:6px 4px;">Omset</th><th style="text-align:right;padding:6px 4px;">HPP</th><th style="text-align:right;padding:6px 4px;">Beban</th><th style="text-align:right;padding:6px 4px;">Laba/Rugi</th></tr></thead>
+                    <tbody>${(this.plOutletBreakdown || []).map((o) => `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 4px;">${esc(o.outlet_name)}</td><td style="text-align:right;padding:6px 4px;">${esc(fmt(o.net_revenue))}</td><td style="text-align:right;padding:6px 4px;">${esc(fmt(o.total_cogs))}</td><td style="text-align:right;padding:6px 4px;">${esc(fmt(Number(o.total_expenses || 0) + Number(o.total_commission || 0) + Number(o.waste_loss || 0)))}</td><td style="text-align:right;padding:6px 4px;font-weight:700;">${esc(fmt(o.net_profit))}</td></tr>`).join('')}</tbody>
+                </table>` : '';
+            const w = window.open('', '_blank', 'width=840,height=900');
+            if (!w) return;
+            w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Laporan Laba Rugi - ${bizName}</title></head><body style="font-family:Inter,Arial,sans-serif;color:#0f172a;padding:28px;max-width:760px;margin:0 auto;">
+                <div style="border-bottom:2px solid #0D2620;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;">
+                    <div><div style="font-size:11px;font-weight:700;color:#0D7A5F;text-transform:uppercase;">Laporan Laba Rugi (Profit & Loss)</div><h1 style="margin:2px 0;font-size:20px;">${bizName}</h1></div>
+                    <div style="text-align:right;font-size:12px;color:#475569;">Periode: <strong>${esc(s.start_date || this.reportStartDate)}</strong> s/d <strong>${esc(s.end_date || this.reportEndDate)}</strong><br>Status: <strong>${esc(s.profit_status_label || '-')}</strong></div>
+                </div>
+                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                    <tbody>
+                        <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:7px 0;">1. Penjualan Kotor (${Number(s.transaction_count || 0)} transaksi lunas)</td><td style="text-align:right;">${esc(fmt(s.gross_sales))}</td></tr>
+                        <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:7px 0;">2. Potongan / Diskon</td><td style="text-align:right;color:#b45309;">- ${esc(fmt(s.total_discount))}</td></tr>
+                        <tr style="border-bottom:1px solid #cbd5e1;background:#f8fafc;font-weight:700;"><td style="padding:8px 6px;">A. Omset Usaha Bersih (Net Sales)</td><td style="text-align:right;padding:8px 6px;">${esc(fmt(s.total_revenue))}</td></tr>
+                        <tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:7px 0;">B. Harga Pokok Penjualan (HPP / Modal)</td><td style="text-align:right;color:#b91c1c;">- ${esc(fmt(s.total_cogs))}</td></tr>
+                        <tr style="border-bottom:2px solid #0D7A5F;background:#ecfdf5;font-weight:700;"><td style="padding:8px 6px;color:#0D7A5F;">C. Laba Kotor (${Number(s.gross_margin_percentage ?? 0)}%)</td><td style="text-align:right;padding:8px 6px;color:#0D7A5F;">${esc(fmt(s.total_gross_profit))}</td></tr>
+                        <tr><td colspan="2" style="padding:10px 0 4px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">D. Biaya Operasional & Overhead</td></tr>
+                        ${groupsHtml}
+                        ${Number(s.total_commission || 0) > 0 ? `<tr><td style="padding:6px 0 6px 14px;">Komisi Layanan Jasa Staf</td><td style="text-align:right;color:#b45309;">- ${esc(fmt(s.total_commission))}</td></tr>` : ''}
+                        ${Number(s.waste_loss || 0) > 0 ? `<tr><td style="padding:6px 0 6px 14px;">Kerugian Bahan Terbuang / Waste</td><td style="text-align:right;color:#b91c1c;">- ${esc(fmt(s.waste_loss))}</td></tr>` : ''}
+                        <tr style="border-top:2px solid #0D2620;background:${Number(s.net_profit || 0) < 0 ? '#fff1f2' : '#0D2620'};color:${Number(s.net_profit || 0) < 0 ? '#9f1239' : '#ffffff'};font-weight:800;font-size:15px;">
+                            <td style="padding:10px 8px;">E. ${Number(s.net_profit || 0) < 0 ? 'KERUGIAN BERSIH USAHA' : 'KEUNTUNGAN BERSIH USAHA'} (${Number(s.net_margin_percentage ?? 0)}%)</td>
+                            <td style="text-align:right;padding:10px 8px;">${esc(fmt(s.net_profit))}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                ${outletHtml}
+                <div style="margin-top:16px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;color:#475569;">
+                    Catatan Non-Laba: Pajak Terkumpul (Titipan) ${esc(fmt(s.total_tax_collected))} · Service Charge ${esc(fmt(s.total_service_charge))} · Piutang Kasbon Belum Lunas ${esc(fmt(s.total_receivable_outstanding))} · Nota Void ${Number(s.void_count || 0)} (${esc(fmt(s.void_amount))}).
+                </div>
+            </body></html>`);
+            w.document.close();
+            w.focus();
+            setTimeout(() => w.print(), 250);
+        },
         async loadExpenses() {
             if (!this.isOptInFeatureActive('feature_expenses_cashflow')) return;
             const qs = `start_date=${this.reportStartDate}&end_date=${this.reportEndDate}${this.selectedOutletId ? '&outlet_id=' + this.selectedOutletId : ''}`;
@@ -8513,14 +9324,34 @@ function dashboardApp() {
                 this.expenseSummary = result.data.summary || {};
             }
         },
-        openExpenseModal() {
+        openExpenseModal(presetCategory = 'Operasional', presetGroup = null) {
+            const cat = presetCategory || 'Operasional';
             this.expenseForm = {
+                id: null,
                 outlet_id: this.selectedOutletId || (this.outlets[0] ? this.outlets[0].id : ''),
                 type: 'expense',
-                category: 'Operasional',
+                category: cat,
+                cost_group: presetGroup || this.inferExpenseGroup(cat),
                 amount: 0,
+                payment_source: 'cash',
+                reference_no: '',
                 description: '',
                 expense_date: localDateOffsetDash(0),
+            };
+            this.showExpenseModal = true;
+        },
+        openEditExpenseModal(ex) {
+            this.expenseForm = {
+                id: ex.id,
+                outlet_id: ex.outlet_id || (this.outlets[0] ? this.outlets[0].id : ''),
+                type: ex.type || 'expense',
+                category: ex.category || 'Operasional',
+                cost_group: ex.cost_group || this.inferExpenseGroup(ex.category),
+                amount: Number(ex.amount || 0),
+                payment_source: ex.payment_source || 'cash',
+                reference_no: ex.reference_no || '',
+                description: ex.description || '',
+                expense_date: ex.expense_date || localDateOffsetDash(0),
             };
             this.showExpenseModal = true;
         },
@@ -8528,15 +9359,25 @@ function dashboardApp() {
             if (this.isSaving) return;
             this.isSaving = true;
             try {
-                const res = await this.authFetch('/api/expenses', {
-                    method: 'POST',
-                    body: JSON.stringify(this.expenseForm),
+                const isEdit = Boolean(this.expenseForm.id);
+                const payload = Object.assign({}, this.expenseForm);
+                delete payload.id;
+                if (!payload.cost_group && payload.type === 'expense') {
+                    payload.cost_group = this.inferExpenseGroup(payload.category);
+                }
+                const url = isEdit ? `/api/expenses/${this.expenseForm.id}` : '/api/expenses';
+                const res = await this.authFetch(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    body: JSON.stringify(payload),
                 });
                 const result = await res.json().catch(() => ({}));
                 if (res.ok) {
                     this.showExpenseModal = false;
-                    await this.loadExpenses();
-                    Swal.fire({ icon: 'success', title: 'Berhasil Disimpan', text: result.message, timer: 1500, showConfirmButton: false });
+                    await Promise.all([
+                        this.loadExpenses(),
+                        (this.user && this.user.role === 'owner') ? Promise.all([this.loadReports(), this.loadOverview()]) : Promise.resolve(),
+                    ]);
+                    Swal.fire({ icon: 'success', title: isEdit ? 'Catatan Diperbarui' : 'Berhasil Disimpan', text: result.message, timer: 1500, showConfirmButton: false });
                 } else {
                     Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Periksa nominal dan keterangan.', confirmButtonColor: '#0D7A5F' });
                 }
@@ -8544,11 +9385,46 @@ function dashboardApp() {
                 this.isSaving = false;
             }
         },
+        async copyPreviousMonthExpenses() {
+            const { isConfirmed } = await Swal.fire({
+                title: 'Salin Biaya Rutin Bulan Lalu?',
+                text: 'Menyalin pos Gaji Karyawan, Listrik, Air, Wi-Fi, dan Sewa dari bulan sebelumnya ke bulan berjalan (duplikat dilewati).',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0D7A5F',
+                confirmButtonText: 'Salin Sekarang',
+                cancelButtonText: 'Batal',
+            });
+            if (!isConfirmed) return;
+            const targetMonth = String(this.reportEndDate || localDateOffsetDash(0)).slice(0, 7);
+            const res = await this.authFetch('/api/expenses/copy-previous-month', {
+                method: 'POST',
+                body: JSON.stringify({
+                    outlet_id: this.selectedOutletId ? Number(this.selectedOutletId) : null,
+                    target_month: targetMonth,
+                }),
+            });
+            const result = await res.json().catch(() => ({}));
+            if (res.ok) {
+                await Promise.all([
+                    this.loadExpenses(),
+                    (this.user && this.user.role === 'owner') ? Promise.all([this.loadReports(), this.loadOverview()]) : Promise.resolve(),
+                ]);
+                Swal.fire({ icon: 'success', title: 'Selesai', text: result.message, confirmButtonColor: '#0D7A5F' });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Gagal Menyalin', text: result.message || 'Gagal menyalin biaya rutin.', confirmButtonColor: '#0D7A5F' });
+            }
+        },
         async deleteExpense(id) {
             const { isConfirmed } = await Swal.fire({ title: 'Hapus catatan ini?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#DC2626', confirmButtonText: 'Hapus', cancelButtonText: 'Batal' });
             if (!isConfirmed) return;
             const res = await this.authFetch(`/api/expenses/${id}`, { method: 'DELETE' });
-            if (res.ok) await this.loadExpenses();
+            if (res.ok) {
+                await Promise.all([
+                    this.loadExpenses(),
+                    (this.user && this.user.role === 'owner') ? Promise.all([this.loadReports(), this.loadOverview()]) : Promise.resolve(),
+                ]);
+            }
         },
         async loadPurchasesData() {
             if (!this.isOptInFeatureActive('feature_supplier_purchases')) return;
@@ -8671,7 +9547,42 @@ function dashboardApp() {
             localStorage.removeItem('pos_user');
             window.location.href = '/login';
         },
-        formatRupiah(num) { return 'Rp ' + Number(num || 0).toLocaleString('id-ID'); },
+        moneyInput(num, maxDecimals = 0) {
+            if (typeof window !== 'undefined' && typeof window.tandhaFormatDots === 'function') {
+                return window.tandhaFormatDots(num, false, maxDecimals);
+            }
+            const parsed = Number(num || 0);
+            if (!Number.isFinite(parsed) || parsed === 0) return '';
+            return Math.round(parsed).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        },
+        onMoney(ev, applyFn) {
+            if (typeof window !== 'undefined' && typeof window.tandhaHandleMoneyInput === 'function') {
+                window.tandhaHandleMoneyInput(ev, applyFn);
+                return;
+            }
+            const raw = String((ev && ev.target && ev.target.value) || '').replace(/\D+/g, '');
+            const num = raw === '' ? 0 : parseInt(raw, 10);
+            if (typeof applyFn === 'function') applyFn(num);
+            if (ev && ev.target) ev.target.value = raw === '' ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        },
+        onMoneyDecimal(ev, applyFn) {
+            if (typeof window !== 'undefined' && typeof window.tandhaHandleDecimalMoneyInput === 'function') {
+                window.tandhaHandleDecimalMoneyInput(ev, applyFn);
+                return;
+            }
+            const raw = String((ev && ev.target && ev.target.value) || '').replace(/[^\d,]/g, '').replace(',', '.');
+            const num = raw === '' ? 0 : parseFloat(raw);
+            if (typeof applyFn === 'function') applyFn(Number.isFinite(num) ? num : 0);
+        },
+        formatRupiah(num) {
+            if (typeof window !== 'undefined' && typeof window.tandhaFormatRupiah === 'function') {
+                return window.tandhaFormatRupiah(num);
+            }
+            const n = Number(num || 0);
+            const neg = n < 0 ? '-' : '';
+            const parts = String(Math.round(Math.abs(n) * 100) / 100).split('.');
+            return 'Rp ' + neg + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (parts[1] ? ',' + parts[1] : '');
+        },
         formatDate(str) { return str ? new Date(str).toLocaleDateString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-'; }
     }
 }

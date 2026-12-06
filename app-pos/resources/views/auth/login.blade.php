@@ -176,7 +176,7 @@
         </div>
 
         <!-- Form Area (Clean White App Card in Kasir APK Mode, Flat Canvas on Website) -->
-        <div class="w-full mx-auto space-y-6" :class="isKasirAppMode ? 'max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-[#E5E0D5] shadow-sm my-auto' : 'max-w-xl my-8'">
+        <div class="tandha-auth-form-stage w-full mx-auto space-y-6" :class="isKasirAppMode ? 'max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-[#E5E0D5] shadow-sm my-auto' : 'max-w-xl my-8'">
 
             <!-- Logged-In Banner -->
             <div x-show="alreadyLoggedIn" class="p-5 bg-[#0D2620] text-white rounded-xl border border-[#143B32] space-y-4" x-cloak>

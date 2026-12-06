@@ -61,7 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/staff', [StaffController::class, 'store']);
         Route::put('/staff/{id}', [StaffController::class, 'update']);
         Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
-        Route::put('/business/profile', [StaffController::class, 'updateBusinessProfile']);
+        Route::match(['put', 'post'], '/business/profile', [StaffController::class, 'updateBusinessProfile']);
         Route::put('/business/settings', [StaffController::class, 'updateFeatureSettings']);
 
         // Categories (FR-013)
@@ -125,6 +125,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // Tiered Opt-In Operations (Starter+, Business+, Pro)
         Route::get('/expenses', [OperationsController::class, 'indexExpenses']);
         Route::post('/expenses', [OperationsController::class, 'storeExpense']);
+        Route::post('/expenses/copy-previous-month', [OperationsController::class, 'copyPreviousMonthExpenses']);
+        Route::put('/expenses/{id}', [OperationsController::class, 'updateExpense']);
         Route::delete('/expenses/{id}', [OperationsController::class, 'deleteExpense']);
         Route::get('/suppliers', [OperationsController::class, 'indexSuppliers']);
         Route::post('/suppliers', [OperationsController::class, 'storeSupplier']);

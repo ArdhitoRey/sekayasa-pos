@@ -156,7 +156,26 @@
                 margin: 0;
                 padding: 8px;
                 border: none !important;
+                background: #ffffff !important;
                 font-family: 'Courier New', Courier, monospace;
+            }
+            #printable-receipt, #printable-receipt * {
+                color: #000000 !important;
+                border-color: #000000 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #printable-receipt .tandha-receipt-order-box {
+                background-color: #ffffff !important;
+                border-color: #000000 !important;
+            }
+            #printable-receipt .tandha-receipt-queue-badge {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                border-color: #000000 !important;
+            }
+            #printable-receipt img {
+                filter: grayscale(100%) contrast(185%) brightness(95%) !important;
             }
             #printable-sub-receipt {
                 position: absolute;
@@ -168,6 +187,28 @@
                 padding: 24px;
                 background: #ffffff;
             }
+        }
+
+        /* Subtle Neutral Page Transitions (No View-Transition Wash; Auth /login uses dedicated form entrance) */
+        @if(!request()->is('login'))
+        @keyframes tandhaAppFadeIn {
+            from { opacity: 0.94; }
+            to { opacity: 1; }
+        }
+        body {
+            animation: tandhaAppFadeIn 160ms ease-out both;
+        }
+        @else
+        @keyframes tandhaAuthFormEnter {
+            from { opacity: 0.9; transform: translateY(6px) scale(0.992); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .tandha-auth-form-stage {
+            animation: tandhaAuthFormEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @endif
+        @media (prefers-reduced-motion: reduce), print {
+            body, .tandha-auth-form-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
         }
     </style>
     @stack('styles')
@@ -186,6 +227,58 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        };
+
+        window.tandhaFormatDots = function (num, allowZero = false, maxDecimals = 0) {
+            if (num === null || num === undefined || num === '') return allowZero ? '0' : '';
+            const parsed = Number(num);
+            if (!Number.isFinite(parsed) || parsed === 0) return allowZero ? '0' : '';
+            const neg = parsed < 0 ? '-' : '';
+            const abs = Math.abs(parsed);
+            const fixed = maxDecimals > 0 ? Number(abs.toFixed(maxDecimals)) : Math.round(abs);
+            const parts = String(fixed).split('.');
+            const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return neg + intPart + (parts[1] ? ',' + parts[1] : '');
+        };
+
+        window.tandhaFormatRupiah = function (num) {
+            return 'Rp ' + window.tandhaFormatDots(Number(num || 0), true, 2);
+        };
+
+        window.tandhaHandleMoneyInput = function (ev, applyFn) {
+            const el = ev && ev.target;
+            if (!el) return;
+            const raw = String(el.value || '');
+            const sel = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
+            const digitsBefore = raw.slice(0, sel).replace(/\D+/g, '').length;
+            const digits = raw.replace(/\D+/g, '');
+            const num = digits === '' ? 0 : parseInt(digits, 10);
+            if (typeof applyFn === 'function') applyFn(num);
+            const formatted = digits === '' ? '' : window.tandhaFormatDots(num, false, 0);
+            el.value = formatted;
+            if (typeof el.setSelectionRange === 'function') {
+                let pos = 0;
+                let seen = 0;
+                while (pos < formatted.length && seen < digitsBefore) {
+                    if (/\d/.test(formatted[pos])) seen++;
+                    pos++;
+                }
+                el.setSelectionRange(pos, pos);
+            }
+        };
+
+        window.tandhaHandleDecimalMoneyInput = function (ev, applyFn) {
+            const el = ev && ev.target;
+            if (!el) return;
+            const raw = String(el.value || '').replace(/[^\d,]/g, '');
+            const commaIdx = raw.indexOf(',');
+            const intDigits = (commaIdx >= 0 ? raw.slice(0, commaIdx) : raw).replace(/\D+/g, '');
+            const decDigits = commaIdx >= 0 ? raw.slice(commaIdx + 1).replace(/\D+/g, '').slice(0, 4) : '';
+            const hasComma = commaIdx >= 0;
+            const num = intDigits === '' && decDigits === '' ? 0 : parseFloat((intDigits || '0') + (decDigits ? '.' + decDigits : ''));
+            if (typeof applyFn === 'function') applyFn(Number.isFinite(num) ? num : 0);
+            const formattedInt = intDigits === '' ? (hasComma ? '0' : '') : intDigits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            el.value = formattedInt + (hasComma ? ',' + decDigits : '');
         };
 
         if ('serviceWorker' in navigator) {

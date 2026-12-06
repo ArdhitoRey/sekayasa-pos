@@ -371,6 +371,8 @@ class AdminController extends Controller
             'transactions_count' => $business->transactions_count,
         ];
 
+        $businessLogoPath = $business->logo;
+
         $productImagePaths = Product::where('business_id', $business->id)
             ->pluck('image_path')
             ->filter(fn ($p) => !empty($p) && !str_starts_with($p, '/assets/') && !str_starts_with($p, 'http'))
@@ -404,6 +406,9 @@ class AdminController extends Controller
 
         foreach ($productImagePaths as $imgPath) {
             Storage::disk('public')->delete($imgPath);
+        }
+        if ($businessLogoPath && !str_starts_with($businessLogoPath, '/assets/') && !str_starts_with($businessLogoPath, 'http')) {
+            Storage::disk('public')->delete($businessLogoPath);
         }
 
         ActivityLog::record(

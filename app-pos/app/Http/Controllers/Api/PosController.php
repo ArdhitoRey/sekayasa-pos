@@ -661,6 +661,7 @@ class PosController extends Controller
                         'queue_number' => $queueNumber,
                         'date' => $transaction->created_at->format('d/m/Y H:i'),
                         'business_name' => $business->name,
+                        'business_logo_url' => $business->logo_url,
                         'outlet_name' => $transaction->outlet->name,
                         'outlet_address' => $transaction->outlet->address,
                         'outlet_phone' => $transaction->outlet->phone,

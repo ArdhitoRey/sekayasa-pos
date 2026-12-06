@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Business;
 use App\Models\Inventory;
 use App\Models\Outlet;
 use App\Models\Payment;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
+use App\Services\ProfitLossService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +129,20 @@ class ReportController extends Controller
             ];
         }
 
+        $monthlyProfitLoss = null;
+        $monthlyExpenseByGroup = [];
+        if ($user->role === 'owner' && ($business || $businessId)) {
+            $bizModel = $business ?: Business::findOrFail($businessId);
+            $monthPl = app(ProfitLossService::class)->buildReport(
+                $bizModel,
+                Carbon::today()->startOfMonth()->startOfDay(),
+                Carbon::today()->endOfDay(),
+                $outletId ? (int) $outletId : null
+            );
+            $monthlyProfitLoss = $monthPl['summary'];
+            $monthlyExpenseByGroup = $monthPl['expense_by_group'];
+        }
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -139,6 +155,8 @@ class ReportController extends Controller
                 'top_products' => $topProducts,
                 'payment_breakdown' => $paymentBreakdown,
                 'sales_trend' => $salesTrend,
+                'monthly_profit_loss' => $monthlyProfitLoss,
+                'monthly_expense_by_group' => $monthlyExpenseByGroup,
             ],
         ]);
     }
@@ -233,67 +251,17 @@ class ReportController extends Controller
         $startAt = Carbon::parse($startDate)->startOfDay();
         $endAt = Carbon::parse($endDate)->endOfDay();
 
-        $netFactorSql = 'CASE WHEN t.subtotal > t.discount_total THEN ((t.subtotal - t.discount_total) * 1.0) / t.subtotal ELSE (CASE WHEN t.subtotal > 0 THEN 0 ELSE 1 END) END';
-
-        $items = TransactionItem::join('transactions as t', 't.id', '=', 'transaction_items.transaction_id')
-            ->where('t.business_id', $businessId)
-            ->where('t.payment_status', 'paid')
-            ->whereBetween('t.created_at', [$startAt, $endAt])
-            ->when($outletId, fn ($q) => $q->where('t.outlet_id', $outletId))
-            ->select(
-                'transaction_items.product_name',
-                DB::raw('SUM(transaction_items.quantity) as qty_sold'),
-                DB::raw('CASE WHEN SUM(transaction_items.quantity) > 0 THEN SUM(transaction_items.buy_price * transaction_items.quantity) / SUM(transaction_items.quantity) ELSE 0 END as avg_buy_price'),
-                DB::raw('CASE WHEN SUM(transaction_items.quantity) > 0 THEN SUM(transaction_items.sell_price * transaction_items.quantity) / SUM(transaction_items.quantity) ELSE 0 END as avg_sell_price'),
-                DB::raw('SUM(transaction_items.buy_price * transaction_items.quantity) as total_cogs'),
-                DB::raw("SUM(transaction_items.subtotal * ({$netFactorSql})) as total_revenue"),
-                DB::raw("SUM((transaction_items.subtotal * ({$netFactorSql})) - (transaction_items.buy_price * transaction_items.quantity)) as gross_profit")
-            )
-            ->groupBy('transaction_items.product_name')
-            ->orderByDesc('gross_profit')
-            ->get();
-
-        $totalRevenue = round((float) $items->sum('total_revenue'), 2);
-        $totalCogs = round((float) $items->sum('total_cogs'), 2);
-        $totalGrossProfit = round((float) $items->sum('gross_profit'), 2);
-        $marginPercentage = $totalRevenue > 0 ? round(($totalGrossProfit / $totalRevenue) * 100, 2) : 0;
-
-        $business = $user->business;
-        $totalExpenses = 0.0;
-        if ($business && $business->isFeatureActive('feature_expenses_cashflow')) {
-            $totalExpenses = round((float) \App\Models\Expense::where('business_id', $businessId)
-                ->where('type', 'expense')
-                ->whereBetween('expense_date', [$startAt->toDateString(), $endAt->toDateString()])
-                ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
-                ->sum('amount'), 2);
-        }
-
-        $totalCommission = 0.0;
-        if ($business && $business->isFeatureActive('feature_staff_commission')) {
-            $totalCommission = round((float) TransactionItem::join('transactions as t', 't.id', '=', 'transaction_items.transaction_id')
-                ->where('t.business_id', $businessId)
-                ->where('t.payment_status', 'paid')
-                ->whereBetween('t.created_at', [$startAt, $endAt])
-                ->when($outletId, fn ($q) => $q->where('t.outlet_id', $outletId))
-                ->sum('transaction_items.commission_amount'), 2);
-        }
-
-        $netProfit = round($totalGrossProfit - $totalExpenses - $totalCommission, 2);
+        $business = $user->business ?: Business::findOrFail($businessId);
+        $report = app(ProfitLossService::class)->buildReport(
+            $business,
+            $startAt,
+            $endAt,
+            $outletId ? (int) $outletId : null
+        );
 
         return response()->json([
             'status' => 'success',
-            'data' => [
-                'summary' => [
-                    'total_revenue' => (float) $totalRevenue,
-                    'total_cogs' => (float) $totalCogs,
-                    'total_gross_profit' => (float) $totalGrossProfit,
-                    'total_expenses' => (float) $totalExpenses,
-                    'total_commission' => (float) $totalCommission,
-                    'net_profit' => (float) $netProfit,
-                    'profit_margin_percentage' => $marginPercentage,
-                ],
-                'products' => $items,
-            ],
+            'data' => $report,
         ]);
     }
 }

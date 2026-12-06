@@ -23,6 +23,7 @@ use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
+use App\Services\ProfitLossService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -105,17 +106,81 @@ class OperationsController extends Controller
             $query->whereDate('expense_date', '<=', Carbon::parse($end)->toDateString());
         }
 
-        $rows = $query->limit(300)->get();
+        $rows = $query->limit(300)->get()->map(function ($ex) {
+            $group = Expense::inferCostGroup($ex->category, $ex->cost_group, $ex->type);
+            $ps = array_key_exists($ex->payment_source ?? '', Expense::PAYMENT_SOURCES) ? $ex->payment_source : 'cash';
+            $ex->cost_group = $group;
+            $ex->setAttribute('cost_group_label', Expense::costGroupLabel($group));
+            $ex->setAttribute('payment_source', $ps);
+            $ex->setAttribute('payment_source_label', Expense::PAYMENT_SOURCES[$ps]);
+            return $ex;
+        });
+
+        if ($costGroup = $request->query('cost_group')) {
+            if ($costGroup !== 'all') {
+                $rows = $rows->where('cost_group', $costGroup)->values();
+            }
+        }
+
+        $expenseOnly = $rows->where('type', 'expense')->values();
+        $totalExpense = round((float) $expenseOnly->sum('amount'), 2);
+
+        $byCostGroup = $expenseOnly
+            ->groupBy('cost_group')
+            ->map(function ($groupRows, $groupKey) use ($totalExpense) {
+                $sum = round((float) $groupRows->sum('amount'), 2);
+                return [
+                    'cost_group' => $groupKey,
+                    'label' => Expense::costGroupLabel($groupKey),
+                    'total' => $sum,
+                    'count' => $groupRows->count(),
+                    'share_percentage' => $totalExpense > 0 ? round(($sum / $totalExpense) * 100, 1) : 0.0,
+                ];
+            })
+            ->sortByDesc('total')
+            ->values()
+            ->all();
+
+        $byCategory = $expenseOnly
+            ->groupBy(fn ($r) => strtolower(trim((string) ($r->category ?: 'Operasional'))))
+            ->map(function ($catRows) use ($totalExpense) {
+                $first = $catRows->first();
+                $sum = round((float) $catRows->sum('amount'), 2);
+                return [
+                    'category' => trim((string) ($first->category ?: 'Operasional')),
+                    'cost_group' => $first->cost_group,
+                    'group_label' => Expense::costGroupLabel($first->cost_group),
+                    'total' => $sum,
+                    'count' => $catRows->count(),
+                    'share_percentage' => $totalExpense > 0 ? round(($sum / $totalExpense) * 100, 1) : 0.0,
+                ];
+            })
+            ->sortByDesc('total')
+            ->values()
+            ->all();
+
+        $byPaymentSource = collect(Expense::PAYMENT_SOURCES)->map(function ($label, $key) use ($expenseOnly) {
+            return [
+                'payment_source' => $key,
+                'label' => $label,
+                'total' => round((float) $expenseOnly->where('payment_source', $key)->sum('amount'), 2),
+            ];
+        })->values()->all();
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'expenses' => $rows,
+                'expenses' => $rows->values(),
                 'summary' => [
-                    'total_expense' => (float) $rows->where('type', 'expense')->sum('amount'),
-                    'total_cash_in' => (float) $rows->where('type', 'cash_in')->sum('amount'),
-                    'total_cash_out' => (float) $rows->where('type', 'cash_out')->sum('amount'),
+                    'total_expense' => $totalExpense,
+                    'expense_count' => $expenseOnly->count(),
+                    'total_cash_in' => round((float) $rows->where('type', 'cash_in')->sum('amount'), 2),
+                    'total_cash_out' => round((float) $rows->where('type', 'cash_out')->sum('amount'), 2),
+                    'by_cost_group' => $byCostGroup,
+                    'by_category' => $byCategory,
+                    'by_payment_source' => $byPaymentSource,
                 ],
+                'catalog' => Expense::presetCatalog(),
             ],
         ]);
     }
@@ -131,7 +196,9 @@ class OperationsController extends Controller
             'outlet_id' => 'nullable|exists:outlets,id',
             'type' => 'required|in:expense,cash_in,cash_out',
             'category' => 'required|string|max:80',
+            'cost_group' => 'nullable|string|max:40',
             'amount' => 'required|numeric|gt:0',
+            'payment_source' => 'nullable|in:cash,bank_transfer,ewallet,other',
             'description' => 'required|string|min:3|max:255',
             'expense_date' => 'nullable|date',
             'reference_no' => 'nullable|string|max:60',
@@ -180,6 +247,9 @@ class OperationsController extends Controller
                 }
             }
 
+            $resolvedGroup = Expense::inferCostGroup($validated['category'], $validated['cost_group'] ?? null, $validated['type']);
+            $paymentSource = $validated['payment_source'] ?? 'cash';
+
             $expense = Expense::create([
                 'business_id' => $user->business_id,
                 'outlet_id' => $outlet->id,
@@ -187,11 +257,15 @@ class OperationsController extends Controller
                 'user_id' => $user->id,
                 'type' => $validated['type'],
                 'category' => trim($validated['category']),
+                'cost_group' => $resolvedGroup,
                 'amount' => $amount,
+                'payment_source' => $paymentSource,
                 'description' => trim($validated['description']),
                 'expense_date' => !empty($validated['expense_date']) ? Carbon::parse($validated['expense_date'])->toDateString() : now()->toDateString(),
                 'reference_no' => $validated['reference_no'] ?? null,
             ]);
+            $expense->setAttribute('cost_group_label', Expense::costGroupLabel($resolvedGroup));
+            $expense->setAttribute('payment_source_label', Expense::PAYMENT_SOURCES[$paymentSource] ?? 'Tunai / Kas Usaha');
 
             ActivityLog::record(
                 $user->business_id,
@@ -245,6 +319,228 @@ class OperationsController extends Controller
                 'message' => 'Catatan pengeluaran berhasil dihapus.',
             ]);
         });
+    }
+
+    public function updateExpense(Request $request, $id)
+    {
+        [$user, $business, $err] = $this->authorizeFeature($request, 'feature_expenses_cashflow', true);
+        if ($err) {
+            return $err;
+        }
+
+        $validated = $request->validate([
+            'outlet_id' => 'nullable|exists:outlets,id',
+            'type' => 'required|in:expense,cash_in,cash_out',
+            'category' => 'required|string|max:80',
+            'cost_group' => 'nullable|string|max:40',
+            'amount' => 'required|numeric|gt:0',
+            'payment_source' => 'nullable|in:cash,bank_transfer,ewallet,other',
+            'description' => 'required|string|min:3|max:255',
+            'expense_date' => 'nullable|date',
+            'reference_no' => 'nullable|string|max:60',
+        ]);
+
+        return DB::transaction(function () use ($user, $id, $validated, $request) {
+            $expense = Expense::where('business_id', $user->business_id)->lockForUpdate()->findOrFail($id);
+
+            $targetOutletId = $validated['outlet_id'] ?: $expense->outlet_id;
+            $outlet = Outlet::where('business_id', $user->business_id)->findOrFail($targetOutletId);
+
+            if ($expense->shift_id) {
+                $shift = CashierShift::lockForUpdate()->find($expense->shift_id);
+                if ($shift && $shift->status === 'closed') {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Catatan kas pada shift tertutup tidak dapat diubah demi integritas audit.',
+                    ], 422);
+                }
+                if ($shift && $shift->status === 'open') {
+                    if ($expense->type === 'cash_in') {
+                        $shift->decrement('cash_in_total', $expense->amount);
+                    } elseif ($expense->type === 'cash_out') {
+                        $shift->decrement('cash_out_total', $expense->amount);
+                    }
+                    $newAmt = round((float) $validated['amount'], 2);
+                    if ($validated['type'] === 'cash_in') {
+                        $shift->increment('cash_in_total', $newAmt);
+                    } elseif ($validated['type'] === 'cash_out') {
+                        $shift->increment('cash_out_total', $newAmt);
+                    }
+                }
+            }
+
+            $newAmount = round((float) $validated['amount'], 2);
+            $resolvedGroup = Expense::inferCostGroup($validated['category'], $validated['cost_group'] ?? null, $validated['type']);
+            $paymentSource = $validated['payment_source'] ?? ($expense->payment_source ?: 'cash');
+
+            $expense->update([
+                'outlet_id' => $outlet->id,
+                'type' => $validated['type'],
+                'category' => trim($validated['category']),
+                'cost_group' => $resolvedGroup,
+                'amount' => $newAmount,
+                'payment_source' => $paymentSource,
+                'description' => trim($validated['description']),
+                'expense_date' => !empty($validated['expense_date']) ? Carbon::parse($validated['expense_date'])->toDateString() : $expense->expense_date,
+                'reference_no' => $validated['reference_no'] ?? null,
+            ]);
+
+            $expense->refresh();
+            $expense->setAttribute('cost_group_label', Expense::costGroupLabel($resolvedGroup));
+            $expense->setAttribute('payment_source_label', Expense::PAYMENT_SOURCES[$paymentSource] ?? 'Tunai / Kas Usaha');
+
+            ActivityLog::record(
+                $user->business_id,
+                $user->id,
+                'expense_updated',
+                'Expense',
+                $expense->id,
+                ['type' => $expense->type, 'amount' => (float) $newAmount, 'category' => $expense->category],
+                $request->ip()
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Catatan biaya berhasil diperbarui.',
+                'data' => $expense->load(['outlet:id,name', 'user:id,name,role']),
+            ]);
+        });
+    }
+
+    public function copyPreviousMonthExpenses(Request $request)
+    {
+        [$user, $business, $err] = $this->authorizeFeature($request, 'feature_expenses_cashflow', true);
+        if ($err) {
+            return $err;
+        }
+
+        $validated = $request->validate([
+            'outlet_id' => 'nullable|exists:outlets,id',
+            'target_month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'cost_groups' => 'nullable|array',
+            'include_all' => 'nullable|boolean',
+        ]);
+
+        if (!empty($validated['outlet_id'])) {
+            Outlet::where('business_id', $user->business_id)->findOrFail($validated['outlet_id']);
+        }
+
+        $targetStart = !empty($validated['target_month'])
+            ? Carbon::createFromFormat('Y-m', $validated['target_month'])->startOfMonth()
+            : Carbon::today()->startOfMonth();
+        $targetEnd = $targetStart->copy()->endOfMonth();
+
+        $sourceStart = $targetStart->copy()->subMonthNoOverflow()->startOfMonth();
+        $sourceEnd = $sourceStart->copy()->endOfMonth();
+
+        $allowedGroups = !empty($validated['cost_groups'])
+            ? array_values(array_map('strval', $validated['cost_groups']))
+            : ['payroll', 'utilities', 'rent'];
+        $includeAll = !empty($validated['include_all']);
+
+        $sourceRows = Expense::where('business_id', $user->business_id)
+            ->where('type', 'expense')
+            ->whereBetween('expense_date', [$sourceStart->toDateString(), $sourceEnd->toDateString()])
+            ->when(!empty($validated['outlet_id']), fn ($q) => $q->where('outlet_id', $validated['outlet_id']))
+            ->orderBy('expense_date')
+            ->get()
+            ->filter(function ($row) use ($includeAll, $allowedGroups) {
+                if ($includeAll) {
+                    return true;
+                }
+                $grp = Expense::inferCostGroup($row->category, $row->cost_group, 'expense');
+                return in_array($grp, $allowedGroups, true);
+            })
+            ->values();
+
+        if ($sourceRows->isEmpty()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Tidak ada catatan biaya rutin (Gaji / Listrik / Air / Sewa) dari bulan ' . $sourceStart->format('m/Y') . ' untuk disalin.',
+                'data' => [
+                    'copied_count' => 0,
+                    'skipped_count' => 0,
+                    'source_month' => $sourceStart->format('Y-m'),
+                    'target_month' => $targetStart->format('Y-m'),
+                    'expenses' => [],
+                ],
+            ]);
+        }
+
+        $existingTarget = Expense::where('business_id', $user->business_id)
+            ->where('type', 'expense')
+            ->whereBetween('expense_date', [$targetStart->toDateString(), $targetEnd->toDateString()])
+            ->when(!empty($validated['outlet_id']), fn ($q) => $q->where('outlet_id', $validated['outlet_id']))
+            ->get();
+
+        $existingSignatures = [];
+        foreach ($existingTarget as $ex) {
+            $sig = $ex->outlet_id . '|' . strtolower(trim($ex->category)) . '|' . strtolower(trim($ex->description)) . '|' . round((float) $ex->amount, 2);
+            $existingSignatures[$sig] = true;
+        }
+
+        $created = [];
+        $skipped = 0;
+
+        DB::transaction(function () use ($sourceRows, $existingSignatures, $targetStart, $user, &$created, &$skipped, $request) {
+            foreach ($sourceRows as $src) {
+                $sig = $src->outlet_id . '|' . strtolower(trim($src->category)) . '|' . strtolower(trim($src->description)) . '|' . round((float) $src->amount, 2);
+                if (isset($existingSignatures[$sig])) {
+                    $skipped++;
+                    continue;
+                }
+                $srcDay = $src->expense_date ? (int) Carbon::parse($src->expense_date)->day : 1;
+                $targetDay = min($srcDay, $targetStart->daysInMonth);
+                $newDate = $targetStart->copy()->day($targetDay)->toDateString();
+                $grp = Expense::inferCostGroup($src->category, $src->cost_group, 'expense');
+                $ps = array_key_exists($src->payment_source ?? '', Expense::PAYMENT_SOURCES) ? $src->payment_source : 'cash';
+
+                $copy = Expense::create([
+                    'business_id' => $user->business_id,
+                    'outlet_id' => $src->outlet_id,
+                    'shift_id' => null,
+                    'user_id' => $user->id,
+                    'type' => 'expense',
+                    'category' => $src->category,
+                    'cost_group' => $grp,
+                    'amount' => round((float) $src->amount, 2),
+                    'payment_source' => $ps,
+                    'description' => $src->description,
+                    'expense_date' => $newDate,
+                    'reference_no' => $src->reference_no,
+                ]);
+                $existingSignatures[$sig] = true;
+                $created[] = $copy->load(['outlet:id,name', 'user:id,name,role']);
+            }
+
+            if (count($created) > 0) {
+                ActivityLog::record(
+                    $user->business_id,
+                    $user->id,
+                    'expenses_copied_previous_month',
+                    'Expense',
+                    $created[0]->id,
+                    ['copied_count' => count($created), 'target_month' => $targetStart->format('Y-m')],
+                    $request->ip()
+                );
+            }
+        });
+
+        $msg = count($created) > 0
+            ? count($created) . ' pos biaya rutin dari ' . $sourceStart->format('m/Y') . ' disalin ke ' . $targetStart->format('m/Y') . ($skipped > 0 ? " ({$skipped} duplikat dilewati)." : '.')
+            : "Semua {$skipped} pos biaya rutin dari bulan " . $sourceStart->format('m/Y') . ' sudah tercatat pada bulan ' . $targetStart->format('m/Y') . '.';
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $msg,
+            'data' => [
+                'copied_count' => count($created),
+                'skipped_count' => $skipped,
+                'source_month' => $sourceStart->format('Y-m'),
+                'target_month' => $targetStart->format('Y-m'),
+                'expenses' => $created,
+            ],
+        ]);
     }
 
     // ==================== 2. SUPPLIERS & PURCHASES (Business+) ====================
@@ -847,6 +1143,9 @@ class OperationsController extends Controller
 
     private function sanitizeCsvCell($value): string
     {
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
         $str = (string) ($value ?? '');
         if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
             $str = "'" . $str;
@@ -906,25 +1205,47 @@ class OperationsController extends Controller
                 ];
             }
         } elseif ($type === 'profit') {
-            $headers = ['Item', 'Qty Terjual', 'Total HPP', 'Total Omset Bersih', 'Laba Kotor'];
-            $netFactorSql = 'CASE WHEN t.subtotal > t.discount_total THEN ((t.subtotal - t.discount_total) * 1.0) / t.subtotal ELSE (CASE WHEN t.subtotal > 0 THEN 0 ELSE 1 END) END';
-            $items = TransactionItem::join('transactions as t', 't.id', '=', 'transaction_items.transaction_id')
-                ->where('t.business_id', $business->id)
-                ->where('t.payment_status', 'paid')
-                ->whereBetween('t.created_at', [$startAt, $endAt])
-                ->when($outletId, fn ($q) => $q->where('t.outlet_id', $outletId))
-                ->select(
-                    'transaction_items.product_name',
-                    DB::raw('SUM(transaction_items.quantity) as qty_sold'),
-                    DB::raw('SUM(transaction_items.buy_price * transaction_items.quantity) as total_cogs'),
-                    DB::raw("SUM(transaction_items.subtotal * ({$netFactorSql})) as total_revenue"),
-                    DB::raw("SUM((transaction_items.subtotal * ({$netFactorSql})) - (transaction_items.buy_price * transaction_items.quantity)) as gross_profit")
-                )
-                ->groupBy('transaction_items.product_name')
-                ->orderByDesc('gross_profit')
-                ->get();
-            foreach ($items as $it) {
-                $rows[] = [$it->product_name, (int) $it->qty_sold, round((float) $it->total_cogs, 2), round((float) $it->total_revenue, 2), round((float) $it->gross_profit, 2)];
+            $pl = app(ProfitLossService::class)->buildReport(
+                $business,
+                $startAt,
+                $endAt,
+                $outletId ? (int) $outletId : null
+            );
+            $s = $pl['summary'];
+
+            $headers = ['Bagian / Akun Laba Rugi', 'Keterangan', 'Nominal (Rp)', 'Rasio / Catatan'];
+            $rows[] = ['=== LAPORAN LABA RUGI USAHA ===', "{$s['start_date']} s/d {$s['end_date']}", '', $s['profit_status_label']];
+            $rows[] = ['1. Penjualan Kotor (Gross Sales)', $s['transaction_count'] . ' transaksi lunas', $s['gross_sales'], 'Sebelum diskon'];
+            $rows[] = ['2. Potongan / Diskon Transaksi', 'Pengurang penjualan', -$s['total_discount'], ''];
+            if ((float) $s['refund_amount'] > 0) {
+                $rows[] = ['3. Refund Pelanggan', $s['refund_count'] . ' refund', -$s['refund_amount'], ''];
+            }
+            $rows[] = ['A. Omset Usaha Bersih (Net Sales)', 'Pendapatan barang & jasa', $s['total_revenue'], '100% basis margin'];
+            $rows[] = ['B. Total Harga Pokok Penjualan (HPP)', 'Modal produk & bahan', -$s['total_cogs'], 'Barang: Rp ' . number_format((float) $s['product_cogs'], 0, ',', '.')];
+            $rows[] = ['C. Laba Kotor (Gross Profit)', 'Omset Bersih - HPP', $s['total_gross_profit'], 'Margin Kotor ' . $s['gross_margin_percentage'] . '%'];
+            foreach ($pl['expense_by_group'] as $grp) {
+                $rows[] = ['   - Beban: ' . $grp['label'], $grp['count'] . ' catatan biaya', -$grp['total'], $grp['share_percentage'] . '% dari beban'];
+            }
+            $rows[] = ['D. Total Biaya Operasional (Listrik/Gaji/Sewa/dll)', $s['expense_count'] . ' catatan pengeluaran', -$s['total_expenses'], ''];
+            if ((float) $s['total_commission'] > 0) {
+                $rows[] = ['E. Komisi Layanan Staf', 'Komisi item jasa', -$s['total_commission'], ''];
+            }
+            if ((float) $s['waste_loss'] > 0) {
+                $rows[] = ['F. Kerugian Bahan Terbuang (Waste)', $s['waste_count'] . ' log pembuangan', -$s['waste_loss'], ''];
+            }
+            $rows[] = ['G. KEUNTUNGAN / KERUGIAN BERSIH (NET PROFIT/LOSS)', $s['profit_status_label'], $s['net_profit'], 'Margin Bersih ' . $s['net_margin_percentage'] . '%'];
+            $rows[] = ['[Info] Pajak Terkumpul (Titipan)', 'PPN/PB1 nota lunas', $s['total_tax_collected'], 'Tidak masuk laba usaha'];
+            $rows[] = ['[Info] Service Charge Pelanggan', 'Biaya layanan nota', $s['total_service_charge'], ''];
+            $rows[] = ['[Info] Sisa Piutang / Kasbon Periode Ini', 'Belum tertagih penuh', $s['total_receivable_outstanding'], ''];
+            $rows[] = ['', '', '', ''];
+            $rows[] = ['RINCIAN PRODUK & JASA', 'Qty Terjual', 'Omset Bersih (Rp)', 'HPP & Laba Kotor (Rp)'];
+            foreach ($pl['products'] as $it) {
+                $rows[] = [
+                    $it->product_name . ' (' . (($it->item_type ?? 'product') === 'service' ? 'Jasa' : 'Produk') . ')',
+                    (int) $it->qty_sold . ' unit (HPP: Rp ' . number_format((float) $it->total_cogs, 0, ',', '.') . ')',
+                    (float) $it->total_revenue,
+                    'Laba: ' . (float) $it->gross_profit . ' (' . $it->margin_percentage . '%)',
+                ];
             }
         } elseif ($type === 'inventory') {
             $headers = ['Waktu', 'Outlet', 'Produk', 'Jenis Mutasi', 'Sebelum', 'Perubahan', 'Sesudah', 'Alasan', 'Staf'];
@@ -962,7 +1283,7 @@ class OperationsController extends Controller
                 ];
             }
         } else {
-            $headers = ['Tanggal', 'Outlet', 'Jenis', 'Kategori', 'Nominal', 'Keterangan', 'Dicatat Oleh'];
+            $headers = ['Tanggal', 'Outlet', 'Jenis', 'Kelompok Biaya', 'Kategori', 'Sumber Dana', 'Nominal', 'Keterangan', 'Dicatat Oleh'];
             $exps = Expense::where('business_id', $business->id)
                 ->whereBetween('expense_date', [$startAt->toDateString(), $endAt->toDateString()])
                 ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
@@ -970,7 +1291,19 @@ class OperationsController extends Controller
                 ->latest('expense_date')
                 ->get();
             foreach ($exps as $ex) {
-                $rows[] = [$ex->expense_date?->format('Y-m-d'), $ex->outlet?->name ?? '-', $ex->type, $ex->category, (float) $ex->amount, $ex->description, $ex->user?->name ?? '-'];
+                $grp = Expense::inferCostGroup($ex->category, $ex->cost_group, $ex->type);
+                $ps = Expense::PAYMENT_SOURCES[$ex->payment_source ?? 'cash'] ?? 'Tunai / Kas Usaha';
+                $rows[] = [
+                    $ex->expense_date?->format('Y-m-d'),
+                    $ex->outlet?->name ?? '-',
+                    $ex->type,
+                    Expense::costGroupLabel($grp),
+                    $ex->category,
+                    $ps,
+                    (float) $ex->amount,
+                    $ex->description,
+                    $ex->user?->name ?? '-',
+                ];
             }
         }
 

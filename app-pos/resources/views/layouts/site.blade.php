@@ -51,6 +51,18 @@
             box-shadow: none !important;
         }
         .swal2-styled:focus { box-shadow: 0 0 0 3px rgba(13, 122, 95, 0.24) !important; }
+
+        /* Subtle Neutral Content Entrance (No View-Transition Green Snapshot Wash) */
+        @keyframes tandhaPageEnter {
+            from { opacity: 0.88; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        main {
+            animation: tandhaPageEnter 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            main { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+        }
     </style>
     @stack('styles')
 </head>

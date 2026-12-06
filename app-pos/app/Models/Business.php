@@ -32,11 +32,27 @@ class Business extends Model
         'feature_settings',
     ];
 
+    protected $appends = [
+        'logo_url',
+    ];
+
     protected $casts = [
         'tax_percentage' => 'decimal:2',
         'is_active' => 'boolean',
         'feature_settings' => 'array',
     ];
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        $path = trim((string) ($this->logo ?? ''));
+        if ($path === '') {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+        return '/storage/' . ltrim($path, '/');
+    }
 
     /**
      * Default customizable feature switches for Cashier POS, Admin Toko & plan-tiered opt-in modules.
@@ -87,7 +103,7 @@ class Business extends Model
     {
         return [
             'feature_expenses_cashflow' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Pengeluaran & Kas Laci (Laba Bersih)'],
-            'pos_auto_queue_number' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Nomor Antrean Order Otomatis'],
+            'pos_auto_queue_number' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Nomor Pesanan Otomatis (#001)'],
             'pos_whatsapp_receipt' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Kirim Struk Ringkas via WhatsApp'],
             'pos_kitchen_ticket' => ['min_rank' => 1, 'min_plan' => 'Starter', 'title' => 'Cetak Nota Dapur / Work Order'],
             'feature_stock_transfer' => ['min_rank' => 2, 'min_plan' => 'Business', 'title' => 'Transfer Stok Antar-Cabang'],
