@@ -23,7 +23,7 @@
     </div>
 
     <!-- Top Bar (Deep Espresso #0D2620 — hidden cleanly when embedded inside Dashboard Preview Studio) -->
-    <header x-show="!isEmbedded" class="bg-[#0D2620] text-[#FFFFFF] border-b border-[rgba(51,65,85,0.75)] px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <header x-show="!isEmbedded" class="bg-[#0D2620] text-[#FFFFFF] border-b border-[rgba(51,65,85,0.75)] px-3 sm:px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div class="w-8 h-8 sm:w-9 sm:h-9 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-lg flex items-center justify-center p-1.5 shrink-0">
                 <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain">
@@ -46,7 +46,7 @@
             <!-- Branch Switcher for Owner Read-Only Preview -->
             <div x-show="isPreviewMode && business.outlets && business.outlets.length > 0" class="relative" @click.outside="if (openPosDropdown === 'previewOutlet') openPosDropdown = null" x-cloak>
                 <button type="button" @click="togglePosDropdown('previewOutlet')"
-                    class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] hover:border-[#34D399] text-[#FFFFFF] rounded-md text-xs font-medium flex items-center gap-1.5 sm:gap-2 transition">
+                    class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] hover:border-[#34D399] text-[#FFFFFF] rounded-md text-xs font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition">
                     <span class="text-[#CBD5E1] hidden sm:inline">Cabang:</span>
                     <span class="font-semibold text-[#34D399] truncate max-w-[100px] sm:max-w-[140px]" x-text="currentOutlet.name || 'Pilih Outlet'"></span>
                     <svg class="w-3.5 h-3.5 text-[#CBD5E1] shrink-0 transition-transform" :class="openPosDropdown === 'previewOutlet' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
@@ -74,21 +74,21 @@
             <button x-show="!isPreviewMode && activeShift" @click="openCloseShiftModal()" class="h-8 px-2.5 sm:px-3 bg-[#143B32] hover:border-[#34D399] border border-[rgba(51,65,85,0.75)] text-[#FFFFFF] rounded-md text-xs font-semibold transition">
                 Tutup Shift
             </button>
-            <button x-show="!isPreviewMode && activeShift && hasOptInPosFeature('feature_expenses_cashflow')" @click="openPosCashModal()" x-cloak class="h-8 px-2.5 sm:px-3 bg-[#143B32] hover:border-[#34D399] border border-[rgba(51,65,85,0.75)] text-[#34D399] rounded-md text-xs font-semibold transition flex items-center gap-1.5" title="Catat Kas Masuk / Keluar Laci">
+            <button x-show="!isPreviewMode && activeShift && hasOptInPosFeature('feature_expenses_cashflow')" @click="openPosCashModal()" x-cloak class="h-8 px-2.5 sm:px-3 bg-[#143B32] hover:border-[#34D399] border border-[rgba(51,65,85,0.75)] text-[#34D399] rounded-md text-xs font-semibold leading-none transition inline-flex items-center justify-center gap-1.5" title="Catat Kas Masuk / Keluar Laci">
                 <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>± Kas Laci</span>
+                <span class="leading-none">± Kas Laci</span>
             </button>
 
-            <button x-show="hasPosFeature('pos_allow_history')" @click="openHistoryModal()" class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-md text-xs font-semibold text-[#CBD5E1] hover:text-[#34D399] transition flex items-center gap-1.5" title="Riwayat Transaksi">
+            <button x-show="hasPosFeature('pos_allow_history')" @click="openHistoryModal()" class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-md text-xs font-semibold leading-none text-[#CBD5E1] hover:text-[#34D399] transition inline-flex items-center justify-center gap-1.5" title="Riwayat Transaksi">
                 <i data-lucide="history" class="w-3.5 h-3.5 shrink-0"></i>
-                <span class="hidden sm:inline">Riwayat</span>
+                <span class="hidden sm:inline leading-none">Riwayat</span>
             </button>
 
-            <a href="/dashboard" x-show="!isKasirAppMode && user.role === 'owner'" class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-md text-xs font-semibold text-[#CBD5E1] hover:text-[#FFFFFF] transition inline-flex items-center">
+            <a href="/dashboard" x-show="!isKasirAppMode && user.role === 'owner'" class="h-8 px-2.5 sm:px-3 bg-[#143B32] border border-[rgba(51,65,85,0.75)] rounded-md text-xs font-semibold text-[#CBD5E1] hover:text-[#FFFFFF] transition inline-flex items-center justify-center">
                 Dashboard
             </a>
 
-            <button x-show="!isPreviewMode" @click="logout()" class="h-8 px-2 sm:px-2.5 text-xs font-semibold text-[#CBD5E1] hover:text-rose-400 transition flex items-center gap-1" title="Keluar Akun">
+            <button x-show="!isPreviewMode" @click="logout()" class="h-8 px-2 sm:px-2.5 text-xs font-semibold text-[#CBD5E1] hover:text-rose-400 transition inline-flex items-center justify-center gap-1" title="Keluar Akun">
                 <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
                 <span class="hidden sm:inline">Keluar</span>
             </button>
@@ -108,7 +108,7 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <button x-show="isEmbedded && hasPosFeature('pos_allow_history')" type="button" @click="openHistoryModal()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md font-semibold transition inline-flex items-center gap-1.5">
+            <button x-show="isEmbedded && hasPosFeature('pos_allow_history')" type="button" @click="openHistoryModal()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-md font-semibold transition inline-flex items-center justify-center gap-1.5">
                 <i data-lucide="history" class="w-3.5 h-3.5"></i>
                 <span>Riwayat Outlet</span>
             </button>
@@ -141,10 +141,10 @@
 
             <!-- Search, Custom Category/Stock Filters & Barcode Input Bar -->
             <div class="flex flex-wrap items-center gap-2 mb-2.5 shrink-0">
-                <div class="relative flex-1 min-w-[200px]">
-                    <i data-lucide="search" class="w-4 h-4 text-[#0D7A5F] absolute left-3 top-2.5"></i>
+                <div class="relative flex-1 min-w-[160px] w-full sm:w-auto">
+                    <i data-lucide="search" class="w-4 h-4 text-[#0D7A5F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text" x-model="searchQuery" @input.debounce.200ms="filterProducts()" :placeholder="businessFocusMode === 'service' ? 'Cari layanan jasa, SKU, atau kategori...' : 'Cari nama produk, jasa, SKU, atau kategori...'" class="w-full pl-9 pr-8 py-2 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] rounded-md text-xs text-[#0D2620] placeholder-[#475569]/60 focus:outline-none focus:border-[#0D7A5F]">
-                    <button x-show="searchQuery" @click="searchQuery = ''; filterProducts()" class="absolute right-2.5 top-2 text-[#475569]">
+                    <button x-show="searchQuery" @click="searchQuery = ''; filterProducts()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569]">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -158,12 +158,12 @@
                     </button>
                     <div x-show="openPosDropdown === 'cat'" x-transition class="absolute left-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1 max-h-64 overflow-y-auto custom-scrollbar">
                         <button type="button" @click="selectedCategory = ''; openPosDropdown = null; filterProducts()"
-                            class="w-full px-3 py-2 text-left text-xs flex justify-between hover:bg-slate-50"
+                            class="w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                             :class="!selectedCategory ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
                             <span>Semua Kategori</span><span x-show="!selectedCategory">✓</span>
                         </button>
                         <button type="button" @click="selectedCategory = 'none'; openPosDropdown = null; filterProducts()"
-                            class="w-full px-3 py-2 text-left text-xs flex justify-between hover:bg-slate-50"
+                            class="w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                             :class="selectedCategory === 'none' ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
                             <span>Tanpa Kategori</span><span x-show="selectedCategory === 'none'">✓</span>
                         </button>
@@ -196,7 +196,7 @@
                     <div x-show="openPosDropdown === 'stock'" x-transition class="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1">
                         <template x-for="opt in posStockOptions" :key="opt.value">
                             <button type="button" @click="posStockFilter = opt.value; openPosDropdown = null; filterProducts()"
-                                class="w-full px-3 py-2 text-left text-xs flex justify-between hover:bg-slate-50"
+                                class="w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                                 :class="posStockFilter === opt.value ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
                                 <span x-text="opt.label"></span><span x-show="posStockFilter === opt.value">✓</span>
                             </button>
@@ -206,7 +206,7 @@
 
                 <!-- Barcode Fast Scanner / Manual Input (Touch + Scanner Friendly) -->
                 <div x-show="hasPosFeature('pos_allow_barcode')" class="relative w-full sm:w-56">
-                    <i data-lucide="scan-barcode" class="w-4 h-4 text-[#0D7A5F] absolute left-3 top-2.5"></i>
+                    <i data-lucide="scan-barcode" class="w-4 h-4 text-[#0D7A5F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text" x-model="barcodeInput" @keydown.enter.prevent="scanBarcode()" placeholder="Scan / Ketik Barcode" class="w-full pl-9 pr-14 py-2 bg-[#FFFFFF] border border-[#0D7A5F]/50 rounded-md text-xs tabular-nums text-[#0D2620] focus:outline-none focus:border-[#0D7A5F]">
                     <button type="button" @click="scanBarcode()" class="absolute right-1.5 top-1 bottom-1 px-2 rounded bg-[#E6F4EF] hover:bg-[#0D7A5F] text-[#0D7A5F] hover:text-white text-[10px] font-bold transition">Tambah</button>
                 </div>
@@ -251,9 +251,12 @@
                                 </div>
                             </div>
 
-                            <div class="p-2.5 sm:p-3 pt-2 mt-1 flex items-center justify-between border-t border-slate-100">
-                                <span class="text-xs font-bold text-[#0D7A5F] tabular-nums" x-text="formatRupiah(product.sell_price)"></span>
-                                <span class="px-2 py-0.5 rounded-md border border-slate-200 bg-white text-[11px] font-medium text-slate-700">+ Pilih</span>
+                            <div class="p-2.5 sm:p-3 pt-2 mt-1 flex items-center justify-between gap-1.5 border-t border-slate-100">
+                                <span class="text-xs font-bold text-[#0D7A5F] tabular-nums truncate min-w-0" x-text="formatRupiah(product.sell_price)"></span>
+                                <span class="inline-flex items-center justify-center gap-1 h-6 px-2 rounded-md border border-slate-200 bg-white text-[11px] font-medium text-slate-700 shrink-0 leading-none">
+                                    <svg class="w-2.5 h-2.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                                    <span class="leading-none">Pilih</span>
+                                </span>
                             </div>
                         </div>
                     </template>
@@ -291,11 +294,11 @@
 
             <!-- Cart Header & Customer Picker -->
             <div class="p-3.5 sm:p-4 border-b border-[rgba(15,23,42,0.12)] bg-[#F7FAF9]">
-                <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2 min-w-0">
                         <button type="button" @click="mobilePosTab = 'catalog'"
-                            class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[#0D2620] text-[11px] font-semibold shrink-0 transition">
-                            <span>← Menu</span>
+                            class="lg:hidden inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[#0D2620] text-[11px] font-semibold leading-none shrink-0 transition">
+                            <span class="leading-none">← Menu</span>
                         </button>
                         <h2 class="text-sm font-bold text-[#0D2620] truncate" x-text="isPreviewMode ? 'Simulasi Keranjang (Preview)' : 'Keranjang Belanja'"></h2>
                     </div>
@@ -319,9 +322,9 @@
                 <div x-show="hasPosFeature('pos_allow_customer')" class="flex items-center gap-2">
                     <div class="relative flex-1" @click.outside="openCustomerDropdown = false">
                         <button type="button" @click="openCustomerDropdown = !openCustomerDropdown"
-                            class="w-full px-3 py-1.5 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] hover:border-[#0D7A5F] rounded text-xs font-medium text-[#0D2620] flex items-center justify-between gap-2 transition focus:outline-none">
-                            <span class="truncate" x-text="selectedCustomerLabel"></span>
-                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" :class="openCustomerDropdown ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            class="w-full h-8 px-3 bg-[#FFFFFF] border border-[rgba(15,23,42,0.12)] hover:border-[#0D7A5F] rounded text-xs font-medium leading-none text-[#0D2620] flex items-center justify-between gap-2 transition focus:outline-none">
+                            <span class="truncate leading-none" x-text="selectedCustomerLabel"></span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 block transition-transform" :class="openCustomerDropdown ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div x-show="openCustomerDropdown" x-transition class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-40 overflow-hidden">
                             <div class="p-1.5 border-b border-slate-100">
@@ -345,8 +348,9 @@
                             </div>
                         </div>
                     </div>
-                    <button x-show="!isPreviewMode" type="button" @click="openCreateCustomerModal()" class="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-md text-xs font-medium shrink-0 transition" title="Tambah Data Pelanggan">
-                        + Pelanggan
+                    <button x-show="!isPreviewMode" type="button" @click="openCreateCustomerModal()" class="h-8 px-2.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-md text-xs font-medium shrink-0 inline-flex items-center justify-center gap-1 leading-none transition" title="Tambah Data Pelanggan">
+                        <svg class="w-3.5 h-3.5 text-slate-500 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span class="leading-none">Pelanggan</span>
                     </button>
                 </div>
             </div>
@@ -371,13 +375,13 @@
                                 <div x-show="openPosDropdown === 'cartPerf_' + item.product_id" x-transition
                                     class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1 max-h-40 overflow-y-auto custom-scrollbar">
                                     <button type="button" @click="item.performed_by_user_id = ''; openPosDropdown = null"
-                                        class="w-full px-2.5 py-1.5 text-left text-[11px] flex justify-between hover:bg-slate-50"
+                                        class="w-full px-2.5 py-1.5 text-left text-[11px] flex items-center justify-between hover:bg-slate-50"
                                         :class="!item.performed_by_user_id ? 'bg-[#E6F4EF]/60 font-semibold text-[#0D7A5F]' : 'text-slate-600'">
                                         <span>Tanpa Petugas</span><span x-show="!item.performed_by_user_id">✓</span>
                                     </button>
                                     <template x-for="st in serviceExecutors" :key="'ex-' + item.product_id + '-' + st.id">
                                         <button type="button" @click="item.performed_by_user_id = String(st.id); openPosDropdown = null"
-                                            class="w-full px-2.5 py-1.5 text-left text-[11px] flex justify-between hover:bg-slate-50"
+                                            class="w-full px-2.5 py-1.5 text-left text-[11px] flex items-center justify-between hover:bg-slate-50"
                                             :class="String(item.performed_by_user_id) === String(st.id) ? 'bg-[#E6F4EF]/60 font-semibold text-[#0D7A5F]' : 'text-slate-700'">
                                             <span class="truncate" x-text="st.name + (st.job_title ? ' · ' + st.job_title : '')"></span>
                                             <span x-show="String(item.performed_by_user_id) === String(st.id)">✓</span>
@@ -388,9 +392,13 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button @click="updateQty(index, -1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] flex items-center justify-center font-bold transition">-</button>
-                            <span class="w-6 text-center text-xs font-bold tabular-nums text-[#0D2620]" x-text="item.quantity"></span>
-                            <button @click="updateQty(index, 1)" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] flex items-center justify-center font-bold transition">+</button>
+                            <button type="button" @click="updateQty(index, -1)" title="Kurangi jumlah" aria-label="Kurangi jumlah" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] inline-flex items-center justify-center leading-none transition">
+                                <svg class="w-3 h-3 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+                            </button>
+                            <span class="w-6 text-center text-xs font-bold tabular-nums text-[#0D2620] leading-none" x-text="item.quantity"></span>
+                            <button type="button" @click="updateQty(index, 1)" title="Tambah jumlah" aria-label="Tambah jumlah" class="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#FFFFFF] border border-slate-200 hover:border-slate-300 text-[#0D2620] inline-flex items-center justify-center leading-none transition">
+                                <svg class="w-3 h-3 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            </button>
                         </div>
 
                         <div class="text-right w-20 shrink-0">
@@ -493,7 +501,7 @@
 
                 <div x-show="isCreditSale" x-cloak class="p-3 bg-amber-50/90 border border-amber-200 rounded-lg text-[11px] text-amber-950 space-y-2">
                     <div class="font-semibold">Mode Piutang / DP: pastikan pelanggan sudah dipilih (<b x-text="selectedCustomerLabel"></b>). Sisa piutang otomatis dicatat.</div>
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="shrink-0 font-semibold">Jatuh Tempo (Opsional):</span>
                         <input type="date" x-model="receivableDueDate" class="px-2.5 py-1 bg-white border border-amber-300 rounded-md text-xs font-semibold">
                     </div>
@@ -501,7 +509,7 @@
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-[#475569] mb-2" x-text="useSplitPayment ? 'Metode Pembayaran #1' : 'Metode Pembayaran'"></label>
-                    <div class="grid grid-cols-4 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <button type="button" @click="paymentMethod = 'cash'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'cash' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">Tunai</button>
                         <button type="button" @click="paymentMethod = 'qris'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'qris' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">QRIS</button>
                         <button type="button" @click="paymentMethod = 'transfer'; if (!useSplitPayment && !isCreditSale) amountPaid = grandTotal" :class="paymentMethod === 'transfer' ? 'bg-[#0D2620] text-[#34D399] border-[#0D2620]' : 'bg-[#FFFFFF] text-[#0D2620] border-slate-200 hover:border-slate-300'" class="py-2.5 rounded-md border text-xs font-bold transition">Transfer</button>
@@ -514,17 +522,17 @@
                         <label class="block text-xs font-bold uppercase text-[#475569] mb-1" x-text="useSplitPayment ? 'Nominal Metode #1 (Rp)' : (isCreditSale ? 'Nominal DP / Uang Muka (Rp, boleh 0)' : 'Uang Diterima (Rp)')"></label>
                         <input type="text" inputmode="numeric" :value="moneyInput(amountPaid)" @input="onMoney($event, (v) => amountPaid = v)" placeholder="0" class="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-slate-200 rounded-md text-lg font-bold tabular-nums focus:outline-none focus:border-[#0D7A5F]">
                     </div>
-                    <div x-show="!useSplitPayment && !isCreditSale" class="grid grid-cols-4 gap-2">
-                        <button type="button" @click="amountPaid = grandTotal" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">Uang Pas</button>
-                        <button type="button" @click="amountPaid = 50000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">50.000</button>
-                        <button type="button" @click="amountPaid = 100000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">100.000</button>
-                        <button type="button" @click="amountPaid = 200000" class="py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">200.000</button>
+                    <div x-show="!useSplitPayment && !isCreditSale" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" @click="amountPaid = grandTotal" class="py-2 sm:py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">Uang Pas</button>
+                        <button type="button" @click="amountPaid = 50000" class="py-2 sm:py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">50.000</button>
+                        <button type="button" @click="amountPaid = 100000" class="py-2 sm:py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">100.000</button>
+                        <button type="button" @click="amountPaid = 200000" class="py-2 sm:py-1.5 bg-white border border-slate-200 hover:border-[#0D7A5F] hover:bg-[#E6F4EF] rounded-md text-xs font-bold text-[#0D7A5F] transition">200.000</button>
                     </div>
                 </div>
 
                 <div x-show="useSplitPayment" x-cloak class="p-3.5 bg-white rounded-lg border border-slate-200 space-y-2.5">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-[#3D544E]">Metode Pembayaran #2</div>
-                    <div class="grid grid-cols-4 gap-1.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         <button type="button" @click="splitSecondMethod = 'cash'" :class="splitSecondMethod === 'cash' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">Tunai</button>
                         <button type="button" @click="splitSecondMethod = 'qris'" :class="splitSecondMethod === 'qris' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">QRIS</button>
                         <button type="button" @click="splitSecondMethod = 'transfer'" :class="splitSecondMethod === 'transfer' ? 'bg-[#0D7A5F] text-white border-[#0D7A5F]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'" class="py-1.5 rounded-md border text-[11px] font-bold transition">Transfer</button>
@@ -636,12 +644,12 @@
                     <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                     <span>Cetak Struk</span>
                 </button>
-                <button x-show="hasOptInPosFeature('pos_kitchen_ticket')" type="button" @click="printKitchenTicket()" class="py-2.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-[#0D2620] font-bold rounded-md text-xs inline-flex items-center gap-1.5 transition">
-                    <i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-600"></i>
+                <button x-show="hasOptInPosFeature('pos_kitchen_ticket')" type="button" @click="printKitchenTicket()" class="py-2.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-[#0D2620] font-bold rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-600 shrink-0"></i>
                     <span>Nota Dapur</span>
                 </button>
-                <button x-show="hasOptInPosFeature('pos_whatsapp_receipt')" type="button" @click="sendWhatsappReceipt()" class="py-2.5 px-3 bg-[#E6F4EF] border border-[#0D7A5F]/25 hover:bg-[#D5ECE4] text-[#0D7A5F] font-bold rounded-md text-xs inline-flex items-center gap-1.5 transition">
-                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <button x-show="hasOptInPosFeature('pos_whatsapp_receipt')" type="button" @click="sendWhatsappReceipt()" class="py-2.5 px-3 bg-[#E6F4EF] border border-[#0D7A5F]/25 hover:bg-[#D5ECE4] text-[#0D7A5F] font-bold rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>Kirim WA</span>
                 </button>
                 <button type="button" @click="showReceiptModal = false" class="py-2.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-md text-xs transition">Selesai</button>
@@ -657,7 +665,7 @@
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Operasional Kasir</div>
                     <h3 class="text-sm font-bold">Buka Shift Kasir</h3>
                 </div>
-                <button type="button" @click="showOpenShiftModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+                <button type="button" @click="showOpenShiftModal = false" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-xs text-slate-300 hover:text-white leading-none transition">✕</button>
             </div>
             <form @submit.prevent="submitOpenShift()" class="p-5 space-y-3 text-xs">
                 <p class="text-[11px] text-[#475569]">Wajib diisi sebelum transaksi agar uang modal laci dan penjualan tercatat lengkap.</p>
@@ -685,13 +693,13 @@
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Arus Kas Laci Shift</div>
                     <h3 class="text-sm font-bold">Catat Kas Masuk / Keluar Laci</h3>
                 </div>
-                <button type="button" @click="showPosCashModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+                <button type="button" @click="showPosCashModal = false" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-xs text-slate-300 hover:text-white leading-none transition">✕</button>
             </div>
             <form @submit.prevent="submitPosCashMovement()" class="p-5 space-y-3 text-xs">
                 <p class="text-[11px] text-[#475569]">Memperbarui saldo ekspektasi kas fisik laci saat tutup shift nanti.</p>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" @click="posCashForm.type = 'cash_out'" class="py-2 rounded-md border font-bold transition" :class="posCashForm.type === 'cash_out' ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">- Kas Keluar</button>
-                    <button type="button" @click="posCashForm.type = 'cash_in'" class="py-2 rounded-md border font-bold transition" :class="posCashForm.type === 'cash_in' ? 'bg-[#0D7A5F] border-[#0D7A5F] text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">+ Kas Masuk</button>
+                    <button type="button" @click="posCashForm.type = 'cash_out'" class="inline-flex items-center justify-center gap-1.5 h-9 rounded-md border font-bold leading-none transition" :class="posCashForm.type === 'cash_out' ? 'bg-amber-600 border-amber-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'"><svg class="w-3.5 h-3.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg><span class="leading-none">Kas Keluar</span></button>
+                    <button type="button" @click="posCashForm.type = 'cash_in'" class="inline-flex items-center justify-center gap-1.5 h-9 rounded-md border font-bold leading-none transition" :class="posCashForm.type === 'cash_in' ? 'bg-[#0D7A5F] border-[#0D7A5F] text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'"><svg class="w-3.5 h-3.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="leading-none">Kas Masuk</span></button>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-[#3D544E] mb-1">Nominal (Rp) *</label>
@@ -711,15 +719,15 @@
 
     <!-- 4. Close Shift Modal -->
     <div x-show="showCloseShiftModal" class="fixed inset-0 bg-[#0D2620]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" x-cloak>
-        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-md w-full overflow-hidden border" @click.outside="showCloseShiftModal = false">
-            <div class="bg-[#0F1F1B] text-[#34D399] px-5 py-4 flex items-center justify-between">
+        <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-md w-full overflow-hidden border flex flex-col max-h-[90vh]" @click.outside="showCloseShiftModal = false">
+            <div class="bg-[#0F1F1B] text-[#34D399] px-5 py-4 flex items-center justify-between shrink-0">
                 <div>
                     <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">Audit Akhir Shift</div>
                     <h3 class="text-sm font-bold text-white">Tutup Shift &amp; Rekonsiliasi Kas</h3>
                 </div>
-                <button type="button" @click="showCloseShiftModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+                <button type="button" @click="showCloseShiftModal = false" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-xs text-slate-300 hover:text-white leading-none transition">✕</button>
             </div>
-            <div class="p-5 space-y-4">
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar">
                 <div class="bg-[#FFFFFF] rounded-lg p-3.5 border border-slate-200 space-y-1.5 text-xs">
                     <div class="flex justify-between"><span class="text-slate-600">Waktu Buka Shift</span><b class="text-slate-900" x-text="activeShift && activeShift.opened_at ? formatDate(activeShift.opened_at) : '-'"></b></div>
                     <div class="flex justify-between"><span class="text-slate-600">Modal Awal Kas</span><b class="font-tabular text-slate-900" x-text="formatRupiah(activeShift ? activeShift.initial_cash : 0)"></b></div>
@@ -758,7 +766,7 @@
         <div class="tandha-modal-card bg-[#F7FAF9] rounded-xl max-w-xs w-full border overflow-hidden" @click.outside="showDiscountModal = false">
             <div class="bg-[#0F1F1B] text-white px-4 py-3 flex items-center justify-between">
                 <h3 class="text-xs font-bold">Atur Diskon Nota</h3>
-                <button type="button" @click="showDiscountModal = false" class="text-xs text-slate-300 hover:text-white">✕</button>
+                <button type="button" @click="showDiscountModal = false" class="w-7 h-7 inline-flex items-center justify-center rounded-md text-xs text-slate-300 hover:text-white leading-none transition">✕</button>
             </div>
             <div class="p-5">
                 <div class="grid grid-cols-2 gap-2 mb-3">
@@ -785,34 +793,34 @@
                 <button @click="showHistoryModal = false" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <!-- Filter Bar Modal Riwayat -->
-            <div class="shrink-0 bg-white border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative" @click.outside="if (openPosDropdown === 'histStatus') openPosDropdown = null">
+            <div class="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div class="relative flex-1 sm:flex-none" @click.outside="if (openPosDropdown === 'histStatus') openPosDropdown = null">
                         <button type="button" @click="togglePosDropdown('histStatus')"
-                            class="px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 min-w-[140px] justify-between">
+                            class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 sm:min-w-[140px] justify-between">
                             <span class="truncate" x-text="activeHistStatusLabel"></span>
                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" :class="openPosDropdown === 'histStatus' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div x-show="openPosDropdown === 'histStatus'" x-transition class="absolute left-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1">
                             <template x-for="opt in histStatusOptions" :key="opt.value">
                                 <button type="button" @click="histStatusFilter = opt.value; histPage = 1; openPosDropdown = null"
-                                    class="w-full px-3 py-1.5 text-left text-xs flex justify-between hover:bg-slate-50"
+                                    class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                                     :class="histStatusFilter === opt.value ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
                                     <span x-text="opt.label"></span><span x-show="histStatusFilter === opt.value">✓</span>
                                 </button>
                             </template>
                         </div>
                     </div>
-                    <div class="relative" @click.outside="if (openPosDropdown === 'histPay') openPosDropdown = null">
+                    <div class="relative flex-1 sm:flex-none" @click.outside="if (openPosDropdown === 'histPay') openPosDropdown = null">
                         <button type="button" @click="togglePosDropdown('histPay')"
-                            class="px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 min-w-[145px] justify-between">
+                            class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-md text-xs font-medium text-slate-700 flex items-center gap-2 sm:min-w-[145px] justify-between">
                             <span class="truncate" x-text="activeHistPayLabel"></span>
                             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform" :class="openPosDropdown === 'histPay' ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div x-show="openPosDropdown === 'histPay'" x-transition class="absolute left-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1">
                             <template x-for="opt in histPayOptions" :key="opt.value">
                                 <button type="button" @click="histPayFilter = opt.value; histPage = 1; openPosDropdown = null"
-                                    class="w-full px-3 py-1.5 text-left text-xs flex justify-between hover:bg-slate-50"
+                                    class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                                     :class="histPayFilter === opt.value ? 'bg-slate-50 font-semibold text-emerald-700' : 'text-slate-700'">
                                     <span x-text="opt.label"></span><span x-show="histPayFilter === opt.value">✓</span>
                                 </button>
@@ -823,11 +831,43 @@
                 <div class="relative w-full sm:w-auto">
                     <input type="text" x-model="histSearch" @input="histPage = 1" placeholder="Cari invoice, item, pelanggan..."
                         class="pl-3 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs w-full sm:w-56 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600">
-                    <button x-show="histSearch" type="button" @click="histSearch = ''; histPage = 1" class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 text-xs">✕</button>
+                    <button x-show="histSearch" type="button" @click="histSearch = ''; histPage = 1" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-700 text-xs leading-none">✕</button>
                 </div>
             </div>
-            <div class="flex-1 min-h-0 overflow-auto custom-scrollbar">
-                <table class="w-full min-w-[540px] text-left text-xs border-collapse">
+            <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden md:overflow-x-auto custom-scrollbar">
+                <!-- Mobile Card List -->
+                <div class="md:hidden divide-y divide-slate-100">
+                    <template x-for="txn in paginatedHistoryList" :key="'mht-' + txn.id">
+                        <div class="p-3.5 space-y-2 bg-white">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="tabular-nums font-bold text-[#0D7A5F] text-xs" x-text="txn.invoice_number"></span>
+                                        <span class="text-[9.5px] px-1.5 py-0.5 rounded font-semibold uppercase"
+                                            :class="txn.payment_status === 'voided' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+                                            x-text="txn.payment_status"></span>
+                                    </div>
+                                    <div class="text-[11px] font-medium text-slate-800 mt-0.5" x-text="(txn.customer ? txn.customer.name : 'Pelanggan Umum') + ' · Kasir: ' + (txn.cashier ? txn.cashier.name : '-')"></div>
+                                    <div class="text-[10.5px] text-slate-400 font-tabular" x-text="formatDate(txn.created_at)"></div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="tabular-nums font-bold text-slate-900 text-xs" x-text="formatRupiah(txn.total_amount)"></div>
+                                    <div class="text-[10px] uppercase text-slate-400 mb-1" x-text="txn.payment ? txn.payment.payment_method : ''"></div>
+                                    <button type="button" @click="openPosActionPopup(txn, $event)"
+                                        class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] leading-none transition">
+                                        <span class="leading-none">Aksi</span>
+                                        <svg class="w-3 h-3 text-slate-400 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-[11px] text-slate-600 bg-[#F7FAF9] rounded-md px-2.5 py-1.5" x-text="(txn.items || []).map(i => i.quantity + 'x ' + i.product_name).join(', ')"></div>
+                            <div x-show="txn.notes" class="text-[10px] text-slate-400" x-text="'Catatan: ' + txn.notes"></div>
+                        </div>
+                    </template>
+                    <div x-show="filteredHistoryList.length === 0" class="py-10 text-center text-xs text-slate-400">Tidak ada transaksi yang sesuai filter di outlet ini.</div>
+                </div>
+
+                <table class="hidden md:table w-full min-w-[540px] text-left text-xs border-collapse">
                     <thead class="bg-slate-50 text-slate-500 text-[11px] font-semibold border-b border-slate-200 sticky top-0 z-10">
                         <tr>
                             <th class="py-2.5 px-4">Transaksi &amp; Item</th>
@@ -859,9 +899,9 @@
                                 </td>
                                 <td class="py-3 px-4 text-right whitespace-nowrap">
                                     <button type="button" @click="openPosActionPopup(txn, $event)"
-                                        class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-medium text-[11px] transition">
-                                        <span>Aksi</span>
-                                        <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                                        class="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-medium text-[11px] leading-none transition">
+                                        <span class="leading-none">Aksi</span>
+                                        <svg class="w-3 h-3 text-slate-400 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                                     </button>
                                 </td>
                             </tr>
@@ -877,14 +917,14 @@
                     <span>Tampilkan</span>
                     <div class="relative" @click.outside="if (openPosDropdown === 'histPageSize') openPosDropdown = null">
                         <button type="button" @click="togglePosDropdown('histPageSize')"
-                            class="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                            class="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs font-medium text-slate-700 inline-flex items-center justify-center gap-1.5">
                             <span x-text="histPerPage + ' / hal'"></span>
                             <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div x-show="openPosDropdown === 'histPageSize'" x-transition class="absolute bottom-full left-0 mb-1 w-28 bg-white border border-slate-200 rounded-md shadow-lg z-40 py-1">
                             <template x-for="sz in [5, 10, 20, 50]" :key="'hsz-' + sz">
                                 <button type="button" @click="histPerPage = sz; histPage = 1; openPosDropdown = null"
-                                    class="w-full px-3 py-1.5 text-left text-xs flex justify-between hover:bg-slate-50"
+                                    class="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-slate-50"
                                     :class="histPerPage === sz ? 'font-semibold text-emerald-700 bg-slate-50' : 'text-slate-700'">
                                     <span x-text="sz + ' baris'"></span>
                                     <span x-show="histPerPage === sz">✓</span>
@@ -896,15 +936,15 @@
                 </div>
                 <div class="flex items-center gap-1">
                     <button type="button" @click="if (histPage > 1) histPage--" :disabled="histPage <= 1"
-                        class="px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-600 font-medium disabled:opacity-40 hover:bg-slate-50 transition">‹ Prev</button>
+                        class="inline-flex items-center justify-center h-7 px-2.5 rounded border border-slate-200 bg-white text-slate-600 font-medium leading-none disabled:opacity-40 hover:bg-slate-50 transition">‹ Prev</button>
                     <template x-for="(pg, idx) in getPageNumbers(histPage, histTotalPages)" :key="'hpg-' + idx + '-' + pg">
                         <button type="button" @click="if (typeof pg === 'number') histPage = pg" :disabled="typeof pg !== 'number'"
-                            class="w-7 h-7 rounded text-[11px] font-semibold transition"
+                            class="w-7 h-7 inline-flex items-center justify-center rounded text-[11px] font-semibold leading-none transition"
                             :class="histPage === pg ? 'bg-slate-900 text-white' : (typeof pg === 'number' ? 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' : 'text-slate-400 cursor-default')"
                             x-text="pg"></button>
                     </template>
                     <button type="button" @click="if (histPage < histTotalPages) histPage++" :disabled="histPage >= histTotalPages"
-                        class="px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-600 font-medium disabled:opacity-40 hover:bg-slate-50 transition">Next ›</button>
+                        class="inline-flex items-center justify-center h-7 px-2.5 rounded border border-slate-200 bg-white text-slate-600 font-medium leading-none disabled:opacity-40 hover:bg-slate-50 transition">Next ›</button>
                 </div>
             </div>
         </div>
@@ -970,10 +1010,10 @@
         </div>
     </div>
 
-    <!-- Floating Action Popover Menu (Sama persis dengan Super Admin) -->
-    <div x-show="showPosActionPopup" @click="showPosActionPopup = false" class="fixed inset-0 z-[60]" x-cloak></div>
+    <!-- Floating Action Popover Menu (Desktop anchored popover / Mobile bottom action sheet) -->
+    <div x-show="showPosActionPopup" @click="showPosActionPopup = false" class="fixed inset-0 z-[60] bg-[#061813]/45 backdrop-blur-[2px] sm:bg-transparent sm:backdrop-blur-none" x-cloak></div>
     <div x-show="showPosActionPopup" x-transition.opacity.duration.120ms :style="posActionMenuStyle"
-        class="tandha-modal-card fixed z-[70] w-52 bg-white rounded-lg border py-1.5 text-xs" x-cloak>
+        class="tandha-modal-card tandha-action-sheet fixed z-[70] w-52 bg-white rounded-lg border py-1.5 text-xs" x-cloak>
         <div class="px-3 py-1.5 border-b border-slate-100">
             <div class="font-semibold text-slate-900 truncate tabular-nums" x-text="actionTxn ? actionTxn.invoice_number : ''"></div>
             <div class="text-[10px] text-slate-400 truncate" x-text="actionTxn ? (formatRupiah(actionTxn.total_amount) + ' · ' + (actionTxn.customer ? actionTxn.customer.name : 'Pelanggan Umum')) : ''"></div>

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Tandha by SEKA GROUP — Aplikasi Kasir & Kontrol Cabang')</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/tandha-icon-192.png?v=5">
@@ -20,7 +20,7 @@
     <meta name="theme-color" content="#0D2620">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta id="tandha-apple-app-title" name="apple-mobile-web-app-title" content="{{ $isCsAppContext ? 'TANDHA CS' : 'Tandha Kasir' }}">
     <link rel="apple-touch-icon" href="/tandha-maskable-192.png?v=5">
 
@@ -75,23 +75,82 @@
         }
         .font-tabular { font-variant-numeric: tabular-nums; }
 
-        /* Refined Modals & SweetAlert2 (Eliminates Harsh White Outlines on Dark Backdrops) */
+        /* Refined Borderless Modals & SweetAlert2 (Eliminates All White/Pale Outlines on Dark Backdrops) */
         .tandha-modal-card {
-            border-color: rgba(13, 38, 32, 0.34) !important;
-            box-shadow: 0 24px 54px -12px rgba(6, 20, 16, 0.48), 0 0 0 1px rgba(13, 38, 32, 0.16) !important;
+            border: 0 !important;
+            box-shadow: 0 24px 54px -12px rgba(6, 20, 16, 0.5) !important;
             outline: none !important;
+        }
+        .tandha-modal-card:has(> [class*="bg-[#0F1F1B]"]) {
+            background: linear-gradient(180deg, #0F1F1B 0, #0F1F1B 36px, #F7FAF9 36px, #F7FAF9 100%) !important;
+        }
+        .tandha-modal-card:has(> [class*="bg-[#0D2620]"]) {
+            background: linear-gradient(180deg, #0D2620 0, #0D2620 36px, #F7FAF9 36px, #F7FAF9 100%) !important;
+        }
+        @keyframes tandhaSheetUp {
+            from { opacity: 0.7; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Mobile Bottom Sheet System: Consistent native app sheet for all input/action modals on phones */
+        @media screen and (max-width: 639px) {
+            .fixed.inset-0:has(> .tandha-modal-card):not(.tandha-print-overlay):not(.tandha-keep-centered) {
+                align-items: flex-end !important;
+                justify-content: center !important;
+                padding: 0 !important;
+                background: rgba(6, 24, 19, 0.54) !important;
+                backdrop-filter: blur(3px) !important;
+            }
+            .fixed.inset-0:not(.tandha-print-overlay):not(.tandha-keep-centered) > .tandha-modal-card {
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: 90dvh !important;
+                border-radius: 22px 22px 0 0 !important;
+                border: 0 !important;
+                overscroll-behavior: contain;
+                box-shadow: 0 -18px 48px -12px rgba(6, 26, 21, 0.48) !important;
+                padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+                animation: tandhaSheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            .fixed.inset-0:not(.tandha-print-overlay):not(.tandha-keep-centered) > .tandha-modal-card:not(.flex-col) {
+                overflow-y: auto !important;
+            }
+            .fixed.inset-0:not(.tandha-print-overlay):not(.tandha-keep-centered) > .tandha-modal-card.flex-col {
+                padding-bottom: env(safe-area-inset-bottom) !important;
+            }
+            .tandha-action-sheet {
+                top: auto !important;
+                right: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: 75dvh !important;
+                overflow-y: auto !important;
+                border-radius: 22px 22px 0 0 !important;
+                padding-top: 0.65rem !important;
+                padding-bottom: max(1.1rem, env(safe-area-inset-bottom)) !important;
+                box-shadow: 0 -18px 48px -12px rgba(6, 26, 21, 0.45) !important;
+                animation: tandhaSheetUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            .tandha-action-sheet button {
+                padding-top: 0.72rem !important;
+                padding-bottom: 0.72rem !important;
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+                font-size: 0.8125rem !important;
+            }
         }
         .swal2-container {
             backdrop-filter: blur(4px);
             background: rgba(13, 38, 32, 0.62) !important;
         }
         .swal2-popup {
-            border: 1px solid rgba(13, 38, 32, 0.3) !important;
+            border: 0 !important;
             border-radius: 16px !important;
             padding: 1.5rem 1.5rem 1.35rem !important;
             background: #FFFFFF !important;
             color: #0D2620 !important;
-            box-shadow: 0 24px 56px -12px rgba(6, 20, 16, 0.5), 0 0 0 1px rgba(13, 38, 32, 0.14) !important;
+            box-shadow: 0 24px 56px -12px rgba(6, 20, 16, 0.5) !important;
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             outline: none !important;
         }
@@ -124,6 +183,29 @@
         }
         .swal2-styled:focus {
             box-shadow: 0 0 0 3px rgba(13, 122, 95, 0.24) !important;
+        }
+
+        /* Prevent iOS Safari / WebAPK auto-zoom on form field focus (triggered below 16px) without enlarging desktop/Android or placeholder text */
+        a, button, input, textarea, select {
+            touch-action: manipulation;
+        }
+        button svg, a svg {
+            flex-shrink: 0;
+        }
+        @supports (-webkit-touch-callout: none) {
+            @media screen {
+                input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+                textarea,
+                select {
+                    font-size: 16px !important;
+                    line-height: 1.25 !important;
+                }
+                input::placeholder,
+                textarea::placeholder {
+                    font-size: 0.75rem !important;
+                    font-weight: 400 !important;
+                }
+            }
         }
 
         @media print {

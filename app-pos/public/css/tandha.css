@@ -1191,11 +1191,24 @@ button, input, textarea, select {
 }
 
 .showcase-media {
+  max-width: 100%;
+  min-width: 0;
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: var(--pandan);
   border: 1px solid var(--line-light);
   box-shadow: 0 18px 42px rgba(13, 38, 32, 0.12);
+}
+
+.hero-grid > *,
+.capability-grid-3 > *,
+.pos-flow-grid > *,
+.asymmetric-split > *,
+.dual-path-grid > *,
+.project-row-block > *,
+.about-story-grid > *,
+.contact-split > * {
+  min-width: 0;
 }
 
 .link-arrow {
@@ -1384,8 +1397,10 @@ button, input, textarea, select {
 
 .preview-panel-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.45rem 0.75rem;
   padding-bottom: 1rem;
   margin-bottom: 1.2rem;
   border-bottom: 1px solid var(--line-light);

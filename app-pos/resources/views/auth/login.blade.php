@@ -431,7 +431,7 @@
 
                     <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
                         <button type="button" @click="forgotStep = 'request'"
-                            class="px-4 py-3.5 bg-[#F3EFE6] hover:bg-[#EAE3D5] text-[#3D544E] rounded-xl text-xs font-bold transition">
+                            class="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 bg-[#F3EFE6] hover:bg-[#EAE3D5] text-[#3D544E] rounded-xl text-xs font-bold transition">
                             ← Kirim Ulang Kode
                         </button>
                         <button type="submit" :disabled="forgotLoading"
@@ -479,7 +479,7 @@
 
                 <div x-show="!googlePendingToken" class="flex flex-wrap items-center justify-between gap-2 p-3 bg-white border border-[#E5E0D5] rounded-xl text-xs">
                     <span class="text-[#3D544E]">Ingin daftar dengan email Google Anda?</span>
-                    <a :href="redirectTarget ? ('/auth/google?redirect=' + encodeURIComponent(redirectTarget)) : '/auth/google'" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#D1C9B8] hover:border-[#0D7A5F] font-semibold text-[#0D2620] transition">
+                    <a :href="redirectTarget ? ('/auth/google?redirect=' + encodeURIComponent(redirectTarget)) : '/auth/google'" class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg border border-[#D1C9B8] hover:border-[#0D7A5F] font-semibold text-[#0D2620] transition">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
                             <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
@@ -676,7 +676,7 @@
                     </div>
 
                     <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
-                        <button type="button" @click="goToRegStep(1)" class="py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(1)" class="inline-flex items-center justify-center gap-1 py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
                         <button type="button" @click="goToRegStep(3)" class="py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
                             <span>Lanjut ke Profil &amp; Alamat Perusahaan</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -849,7 +849,7 @@
                     </div>
 
                     <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
-                        <button type="button" @click="goToRegStep(2)" class="py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(2)" class="inline-flex items-center justify-center gap-1 py-3 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
                         <button type="button" @click="goToRegStep(4)" class="py-3 px-5 bg-[#0D2620] hover:bg-[#143B32] text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
                             <span>Lanjut ke Outlet &amp; Keamanan</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -964,7 +964,7 @@
                     @endif
 
                     <div class="grid grid-cols-[auto_1fr] gap-3 pt-1">
-                        <button type="button" @click="goToRegStep(3)" class="py-3.5 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
+                        <button type="button" @click="goToRegStep(3)" class="inline-flex items-center justify-center gap-1 py-3.5 px-4 bg-[#F3EFE6] border border-[#E5E0D5] text-[#3D544E] font-bold rounded-xl text-xs hover:bg-slate-200 transition">← Kembali</button>
                         <button type="submit" :disabled="loading" class="w-full py-3.5 px-5 bg-[#0D7A5F] hover:bg-[#095C47] text-white font-bold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50">
                             <span x-show="!loading" class="inline-flex items-center gap-2">
                                 <span>Selesaikan Pendaftaran Bisnis</span>

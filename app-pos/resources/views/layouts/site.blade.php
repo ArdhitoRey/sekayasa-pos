@@ -2,7 +2,7 @@
 <html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'TANDHA by SEKA GROUP — Aplikasi Kasir, Stok Cabang & Solusi POS Bisnis')</title>
     <link rel="icon" type="image/png" sizes="192x192" href="/tandha-icon-192.png?v=5">
@@ -29,7 +29,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="/css/tandha.css?v=12">
+    <link rel="stylesheet" href="/css/tandha.css?v=13">
 
     <style>
         [x-cloak] { display: none !important; }
@@ -38,9 +38,9 @@
             background: rgba(13, 38, 32, 0.62) !important;
         }
         .swal2-popup {
-            border: 1px solid rgba(13, 38, 32, 0.3) !important;
+            border: 0 !important;
             border-radius: 16px !important;
-            box-shadow: 0 24px 56px -12px rgba(6, 20, 16, 0.5), 0 0 0 1px rgba(13, 38, 32, 0.14) !important;
+            box-shadow: 0 24px 56px -12px rgba(6, 20, 16, 0.5) !important;
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             outline: none !important;
         }
@@ -62,6 +62,26 @@
         }
         @media (prefers-reduced-motion: reduce) {
             main { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+        }
+
+        /* Prevent iOS Safari auto-zoom on input/textarea/select focus (<16px) without enlarging desktop/Android or placeholders */
+        a, button, input, textarea, select {
+            touch-action: manipulation;
+        }
+        @supports (-webkit-touch-callout: none) {
+            @media screen {
+                input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+                textarea,
+                select {
+                    font-size: 16px !important;
+                    line-height: 1.25 !important;
+                }
+                input::placeholder,
+                textarea::placeholder {
+                    font-size: 0.75rem !important;
+                    font-weight: 400 !important;
+                }
+            }
         }
     </style>
     @stack('styles')
@@ -215,6 +235,11 @@
                     return (this.user && this.user.role === 'cashier') ? 'Terminal Kasir' : 'Dashboard Saya';
                 },
                 async initAuth() {
+                    if (typeof this.$watch === 'function' && typeof document !== 'undefined' && document.body) {
+                        this.$watch('mobileNavOpen', (open) => {
+                            document.body.classList.toggle('tandha-drawer-open', Boolean(open));
+                        });
+                    }
                     if (!this.token) return;
                     try {
                         const res = await fetch('/api/me', {

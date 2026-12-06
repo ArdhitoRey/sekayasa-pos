@@ -13,15 +13,20 @@
     }
     .tandha-cb-launcher {
         position: fixed;
+        max-width: calc(100vw - 1.5rem);
         background: linear-gradient(135deg, #061A15 0%, #0D2620 52%, #114A3C 100%);
-        border: 1.5px solid rgba(148, 163, 184, 0.36);
-        box-shadow: 0 14px 32px -8px rgba(6, 26, 21, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+        border: 0;
+        box-shadow: 0 14px 32px -8px rgba(6, 26, 21, 0.52);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, opacity 0.18s ease;
+    }
+    body.tandha-drawer-open .tandha-cb-launcher {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transform: translateY(10px) !important;
     }
     .tandha-cb-launcher:hover {
         transform: translateY(-2px) scale(1.015);
-        border-color: rgba(226, 232, 240, 0.65);
-        box-shadow: 0 20px 38px -8px rgba(6, 26, 21, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        box-shadow: 0 20px 38px -8px rgba(6, 26, 21, 0.6);
     }
     .tandha-cb-launcher.tandha-cb-launcher-waiting {
         border: 2px solid #FACC15;
@@ -58,17 +63,37 @@
         border: 2px solid rgba(52, 211, 153, 0.88);
     }
     .tandha-cb-panel {
-        width: min(444px, calc(100vw - 1.25rem));
-        height: min(560px, calc(100vh - 10.75rem));
-        max-height: calc(100vh - 10.75rem);
-        border-radius: 22px;
-        border: 1px solid rgba(13, 38, 32, 0.14);
-        box-shadow: 0 28px 70px -14px rgba(6, 26, 21, 0.42), 0 10px 28px -8px rgba(13, 38, 32, 0.18);
+        width: 100%;
+        height: min(84dvh, 640px);
+        max-height: calc(100dvh - 1.5rem);
+        background: linear-gradient(180deg, #081F19 0, #081F19 44px, #FFFFFF 44px, #FFFFFF 100%);
+        border-radius: 22px 22px 0 0;
+        border: 0 !important;
+        outline: none !important;
+        box-shadow: 0 -18px 48px -12px rgba(6, 26, 21, 0.44);
         transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .tandha-cb-panel.tandha-cb-panel-expanded {
-        width: min(560px, calc(100vw - 1.5rem));
-        height: min(740px, calc(100vh - 10.75rem));
+    @media (min-width: 640px) {
+        .tandha-cb-panel {
+            width: min(444px, calc(100vw - 2.5rem));
+            height: min(580px, calc(100vh - 10.75rem));
+            height: min(580px, calc(100dvh - 8.25rem));
+            max-height: calc(100dvh - 7.5rem);
+            border-radius: 22px;
+            box-shadow: 0 28px 70px -14px rgba(6, 26, 21, 0.44);
+        }
+        .tandha-cb-panel.tandha-cb-panel-dashboard {
+            height: min(620px, calc(100vh - 3rem));
+            height: min(620px, calc(100dvh - 2.75rem));
+            max-height: calc(100dvh - 2.5rem);
+        }
+        .tandha-cb-panel.tandha-cb-panel-expanded {
+            width: min(560px, calc(100vw - 2.5rem));
+            height: min(740px, calc(100dvh - 8.25rem));
+        }
+        .tandha-cb-panel.tandha-cb-panel-dashboard.tandha-cb-panel-expanded {
+            height: min(760px, calc(100dvh - 2.75rem));
+        }
     }
     .tandha-cb-header {
         background-color: #081F19;
@@ -162,18 +187,18 @@
 </style>
 
 <div id="tandha-chatbot-root" x-data="tandhaChatbotWidget()" x-init="initChatbot()" x-show="shouldShowChatbot" class="print:hidden" x-cloak>
-    <!-- Single Clean Floating Launcher Pill -->
-    <button type="button" @click="toggleChat()"
+    <!-- Single Clean Floating Launcher Pill (Public site & Login only; hidden on Dashboard so pagination & bottom controls are never covered) -->
+    <button x-show="!isDashboardHost" type="button" @click="toggleChat()"
         aria-label="Buka Asisten Tanya TANDHA"
         :class="csLauncherState === 'waiting' ? 'tandha-cb-launcher-waiting' : (csLauncherState === 'connected' ? 'tandha-cb-launcher-connected' : '')"
-        class="tandha-cb-launcher bottom-4 right-4 sm:bottom-5 sm:right-5 z-[940] inline-flex items-center gap-3 h-[50px] pl-2.5 pr-4 rounded-full text-white cursor-pointer">
+        class="tandha-cb-launcher bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 inline-flex items-center gap-2 sm:gap-3 h-10 sm:h-[50px] pl-2 pr-3 sm:pl-2.5 sm:pr-4 rounded-full text-white cursor-pointer">
         <!-- Outer Color Ring (Neutral by default; Yellow when CS waiting; Green when CS connected) -->
         <span x-show="!chatOpen && csLauncherState !== 'neutral'"
             :class="csLauncherState === 'waiting' ? 'tandha-cb-outer-waiting' : 'tandha-cb-outer-connected'"
             class="tandha-cb-outer-ring"></span>
 
-        <span class="relative w-8 h-8 rounded-full bg-[#114437] border flex items-center justify-center p-1.5 shrink-0 shadow-inner"
-            :class="csLauncherState === 'waiting' ? 'border-amber-300/75' : (csLauncherState === 'connected' ? 'border-[#34D399]/75' : 'border-white/25')">
+        <span class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#114437] border flex items-center justify-center p-1 sm:p-1.5 shrink-0"
+            :class="csLauncherState === 'waiting' ? 'border-amber-300/75' : (csLauncherState === 'connected' ? 'border-[#34D399]/75' : 'border-transparent')">
             <span x-show="!chatOpen && csLauncherState !== 'neutral'"
                 :class="csLauncherState === 'waiting' ? 'border-amber-300/80' : 'border-[#34D399]/75'"
                 class="tandha-cb-sonar absolute inset-0 rounded-full border pointer-events-none"></span>
@@ -184,8 +209,8 @@
                 class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0D2620] z-20"></span>
         </span>
         <span class="flex flex-col items-start leading-tight text-left relative z-10">
-            <span class="text-[12px] font-extrabold tracking-wide text-white" x-text="chatOpen ? 'TUTUP CHAT' : 'TANYA TANDHA'"></span>
-            <span x-show="!chatOpen" class="text-[10px] font-semibold"
+            <span class="text-[11px] sm:text-[12px] font-extrabold tracking-wide text-white" x-text="chatOpen ? 'TUTUP CHAT' : 'TANYA TANDHA'"></span>
+            <span x-show="!chatOpen" class="hidden sm:block text-[10px] font-semibold"
                 :class="csLauncherState === 'waiting' ? 'text-amber-300' : (csLauncherState === 'connected' ? 'text-[#34D399]' : 'text-slate-300')"
                 x-text="csLauncherState === 'waiting' ? (csStatus === 'queued_offhours' ? ('Ditahan • Buka ' + csNextOpenShort) : 'Menunggu CS TANDHA...') : (csLauncherState === 'connected' ? (assignedCsName ? 'Terhubung • ' + assignedCsName : 'Live Chat CS Terhubung') : (csSchedule && !csSchedule.is_open ? ('FAQ 24 Jam • CS Buka ' + csNextOpenShort) : 'Asisten FAQ & Live CS'))"></span>
         </span>
@@ -194,23 +219,37 @@
             x-text="csUnreadCount"></span>
     </button>
 
-    <!-- Main Concierge Chat Panel (Positioned safely below site-nav header!) -->
+    <!-- Mobile Dimmed Backdrop (Clean Native Sheet Contrast on Phones) -->
     <div x-show="chatOpen"
         x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 translate-y-4 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
         x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-        x-transition:leave-end="opacity-0 translate-y-3 scale-95"
-        @keydown.window.escape="if (chatOpen) chatOpen = false"
-        :class="isExpanded ? 'tandha-cb-panel-expanded' : ''"
-        class="tandha-cb-panel fixed bottom-[4.65rem] right-2.5 sm:right-5 z-[950] bg-white flex flex-col overflow-hidden text-left">
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        @click="chatOpen = false"
+        class="fixed inset-0 z-[940] bg-[#061813]/45 backdrop-blur-[2px] sm:hidden"></div>
 
-        <!-- Atmospheric Emerald Hero Header (Never clips ASISTEN TANDHA!) -->
-        <div class="tandha-cb-header shrink-0 px-3.5 py-3 text-white border-b border-white/10">
+    <!-- Main Concierge Chat Panel (Mobile Bottom Sheet / Desktop Floating Popover) -->
+    <div x-show="chatOpen"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0 translate-y-4 sm:scale-95"
+        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave-end="opacity-0 translate-y-3 sm:scale-95"
+        @keydown.window.escape="if (chatOpen) chatOpen = false"
+        :class="[(isExpanded ? 'tandha-cb-panel-expanded' : ''), (isDashboardHost ? 'tandha-cb-panel-dashboard sm:bottom-5' : 'sm:bottom-[5rem]')]"
+        class="tandha-cb-panel fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-5 z-[950] flex flex-col overflow-hidden text-left">
+
+        <!-- Atmospheric Emerald Hero Header (Borderless, zero white edge) -->
+        <div class="tandha-cb-header shrink-0 px-3.5 pt-2 pb-3 sm:py-3 text-white">
+            <div class="sm:hidden flex justify-center pb-2">
+                <span class="w-10 h-1 rounded-full bg-white/25"></span>
+            </div>
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div class="relative w-9 h-9 rounded-xl bg-white/10 border border-[#34D399]/40 flex items-center justify-center p-1.5 shrink-0 backdrop-blur-md">
+                    <div class="relative w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center p-1.5 shrink-0 backdrop-blur-md">
                         <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-full h-full object-contain">
                         <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#09211B]"
                             :class="(chatMode !== 'bot' && (csIsWaitingOrQueued || (csSchedule && !csSchedule.is_open))) ? 'bg-amber-400' : 'bg-[#34D399]'"></span>
@@ -233,31 +272,31 @@
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button type="button" @click="toggleExpand()" :title="isExpanded ? 'Perkecil jendela' : 'Perluas jendela'"
-                        class="hidden sm:inline-flex w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 items-center justify-center transition cursor-pointer">
+                        class="hidden sm:inline-flex w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 items-center justify-center transition cursor-pointer">
                         <svg x-show="!isExpanded" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
                         <svg x-show="isExpanded" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
                     </button>
                     <button type="button" @click="resetChat()" title="Mulai ulang percakapan"
-                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 inline-flex items-center justify-center transition cursor-pointer">
+                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 inline-flex items-center justify-center transition cursor-pointer">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     </button>
                     <button type="button" @click="chatOpen = false" aria-label="Tutup"
-                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center border border-white/10 transition cursor-pointer">
+                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center border-0 transition cursor-pointer">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                     </button>
                 </div>
             </div>
 
             <!-- Mode Switch Bar (FAQ vs Live Customer Service) -->
-            <div x-show="chatMode !== 'bot' || supportChatToken" class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[10.5px]">
+            <div x-show="chatMode !== 'bot' || supportChatToken" class="mt-2 pt-2 border-t border-emerald-950/60 flex items-center justify-between gap-2 text-[10.5px]">
                 <button type="button" @click="switchToBotMode()"
-                    class="px-2 py-0.5 rounded-md border text-[10px] font-bold transition cursor-pointer"
-                    :class="chatMode === 'bot' ? 'bg-[#34D399] text-[#061A15] border-[#34D399]' : 'bg-white/10 text-emerald-100 border-white/15 hover:bg-white/20'">
+                    class="px-2 py-0.5 rounded-md border-0 text-[10px] font-bold transition cursor-pointer"
+                    :class="chatMode === 'bot' ? 'bg-[#34D399] text-[#061A15]' : 'bg-white/10 text-emerald-100 hover:bg-white/20'">
                     FAQ Cepat
                 </button>
                 <button type="button" @click="openCsMode()"
-                    class="px-2 py-0.5 rounded-md border text-[10px] font-bold transition cursor-pointer"
-                    :class="chatMode !== 'bot' ? 'bg-[#34D399] text-[#061A15] border-[#34D399]' : 'bg-white/10 text-emerald-100 border-white/15 hover:bg-white/20'">
+                    class="px-2 py-0.5 rounded-md border-0 text-[10px] font-bold transition cursor-pointer"
+                    :class="chatMode !== 'bot' ? 'bg-[#34D399] text-[#061A15]' : 'bg-white/10 text-emerald-100 hover:bg-white/20'">
                     Live Chat CS TANDHA
                 </button>
             </div>
@@ -369,7 +408,7 @@
                             class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white hover:bg-[#E6F4EF] text-[#0D2620] hover:text-[#0D7A5F] border border-slate-200 hover:border-[#0D7A5F]/40 text-[10.5px] font-extrabold shadow-sm transition no-underline"
                             x-text="msg.action ? msg.action.label : ''"></a>
                         <button x-show="msg.suggestLiveCs" type="button" @click="startCsEscalation(msg.userQuery || '')"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D2620] hover:bg-[#144337] text-[#34D399] border border-[#34D399]/35 text-[10.5px] font-extrabold shadow-sm transition cursor-pointer">
+                            class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-[#0D2620] hover:bg-[#144337] text-[#34D399] border border-[#34D399]/35 text-[10.5px] font-extrabold shadow-sm transition cursor-pointer">
                             <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                             <span>Chat Customer Service TANDHA →</span>
                         </button>
@@ -511,7 +550,7 @@
         </form>
 
         <!-- Trusted In-System Support Bar (CS Live Chat instead of WhatsApp; WhatsApp strictly for Consultation) -->
-        <div class="shrink-0 px-3.5 py-1.5 bg-[#F8FBFA] border-t border-slate-200/70 flex items-center justify-between gap-2 text-[10.5px]">
+        <div class="shrink-0 px-3.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-1.5 bg-[#F8FBFA] border-t border-slate-200/70 flex items-center justify-between gap-2 text-[10.5px]">
             <a href="/contact" class="text-slate-500 hover:text-[#0D7A5F] font-semibold truncate no-underline">Butuh fitur custom? Konsultasi →</a>
             <button type="button" @click="openCsMode()"
                 class="inline-flex items-center gap-1 font-extrabold text-[#0D7A5F] hover:text-[#095C47] bg-transparent border-0 p-0 cursor-pointer shrink-0">
@@ -567,6 +606,7 @@ function tandhaChatbotWidget() {
 
     return {
         shouldShowChatbot: false,
+        isDashboardHost: false,
         chatOpen: false,
         isExpanded: false,
         chatMode: 'bot', // 'bot' | 'cs_form' | 'cs_live'
@@ -736,9 +776,18 @@ function tandhaChatbotWidget() {
             }
             const isCsRole = loggedUser && loggedUser.role === 'customer_service';
             const isKasirShell = path.startsWith('/pos') || p.get('app') === 'kasir' || p.get('embed') === '1' || isStandalone || isCsRole;
+            this.isDashboardHost = path.startsWith('/dashboard') || path.startsWith('/client');
             this.shouldShowChatbot = !isKasirShell;
 
             if (!this.shouldShowChatbot) return;
+
+            if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+                window.addEventListener('tandha-open-chatbot', () => {
+                    if (!this.chatOpen) {
+                        this.toggleChat();
+                    }
+                });
+            }
 
             this.loadLocalState();
 

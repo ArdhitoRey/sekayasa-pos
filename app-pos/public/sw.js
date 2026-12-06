@@ -1,9 +1,12 @@
-const CACHE_NAME = 'tandha-kasir-v8';
+const CACHE_NAME = 'tandha-kasir-v9';
 const urlsToCache = [
   '/pos?app=kasir',
+  '/cs',
   '/manifest.json?v=5',
   '/dashboard?tab=cs_inbox&app=cs',
   '/manifest-cs.json?v=1',
+  '/css/tandha.css?v=13',
+  '/js/tandha-chatbot.js?v=4',
   '/assets/Logo%20Tandha.svg?v=5',
   '/tandha-icon-192.png?v=5',
   '/tandha-icon-512.png?v=5',
@@ -32,8 +35,11 @@ self.addEventListener('fetch', event => {
   if (reqUrl.origin === self.location.origin && (
     reqUrl.pathname === '/pos' ||
     reqUrl.pathname === '/dashboard' ||
+    reqUrl.pathname === '/cs' ||
     reqUrl.pathname === '/manifest.json' ||
     reqUrl.pathname === '/manifest-cs.json' ||
+    reqUrl.pathname.endsWith('.css') ||
+    reqUrl.pathname.endsWith('.js') ||
     reqUrl.pathname.endsWith('.png') ||
     reqUrl.pathname.endsWith('.svg')
   )) {
