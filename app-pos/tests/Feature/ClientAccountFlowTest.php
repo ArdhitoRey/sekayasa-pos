@@ -2687,15 +2687,33 @@ class ClientAccountFlowTest extends TestCase
         $loginView->assertSee('tandha-cb-launcher-connected', false);
         $loginView->assertSee('csLauncherState', false);
 
-        // Dashboard holds CS Inbox + CS-only reply templates + APK bridge
+        // Dashboard holds CS Inbox + CS-only reply templates + WebAPK CS installer (iPhone & Chrome, no .apk)
         $dashView = $this->get('/dashboard')->assertStatus(200);
         $dashView->assertSee('tandhaAppFadeIn', false);
         $dashView->assertSee('cs_inbox', false);
         $dashView->assertSee('csReplyTemplates', false);
-        $dashView->assertSee('Download APK CS', false);
-        $dashView->assertSee('TandhaCsBridge', false);
+        $dashView->assertSee('Pasang WebAPK CS', false);
+        $dashView->assertSee('installCsWebApk', false);
+        $dashView->assertDontSee('Download APK CS', false);
+        $dashView->assertDontSee('TandhaCsBridge', false);
         $dashView->assertDontSee('visitorQuestionTemplates', false);
         $dashView->assertDontSee('showCsTemplates', false);
+
+        // CS WebAPK context (?app=cs / /dashboard?tab=cs_inbox&app=cs / /login?app=cs) emits dedicated iPhone manifest & title
+        $csManifest = json_decode(file_get_contents(public_path('manifest-cs.json')), true);
+        $this->assertSame('/dashboard?tab=cs_inbox&app=cs', $csManifest['start_url']);
+        $this->assertSame('TANDHA CS', $csManifest['short_name']);
+        $this->assertFalse(is_file(public_path('downloads/tandha-cs.apk')));
+
+        $csDashView = $this->get('/dashboard?tab=cs_inbox&app=cs')->assertStatus(200);
+        $csDashView->assertSee('/manifest-cs.json?v=1', false);
+        $csDashView->assertSee('name="apple-mobile-web-app-capable" content="yes"', false);
+        $csDashView->assertSee('name="apple-mobile-web-app-title" content="TANDHA CS"', false);
+
+        $csLoginView = $this->get('/login?app=cs&redirect=%2Fdashboard%3Ftab%3Dcs_inbox%26app%3Dcs')->assertStatus(200);
+        $csLoginView->assertSee('/manifest-cs.json?v=1', false);
+        $csLoginView->assertSee('name="apple-mobile-web-app-title" content="TANDHA CS"', false);
+        $csLoginView->assertSee('WebAPK CS', false);
 
         $posResponse = $this->get('/pos');
         $posResponse->assertStatus(200);
@@ -2865,8 +2883,8 @@ class ClientAccountFlowTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('data.is_active', false);
 
-        $apkRes = $this->get('/download/cs-apk');
-        $this->assertTrue(in_array($apkRes->getStatusCode(), [200, 302], true));
+        $this->get('/cs')->assertRedirect('/dashboard?tab=cs_inbox&app=cs');
+        $this->get('/download/cs-apk')->assertRedirect('/dashboard?tab=cs_inbox&app=cs&webapk=1');
 
         // Chats older than 1 day (24 hours) are automatically pruned along with their child messages
         $staleChat = SupportChat::create([

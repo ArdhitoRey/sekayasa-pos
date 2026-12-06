@@ -11,15 +11,15 @@
 @endphp
 
 @section('content')
-<div class="min-h-screen lg:h-[100dvh] lg:overflow-hidden grid grid-cols-1 bg-[#F7FAF9]" :class="isKasirAppMode ? 'lg:grid-cols-[1.08fr_0.92fr]' : 'lg:grid-cols-[0.9fr_1.1fr]'" x-data="authPage()" x-init="initAuthPage()">
+<div class="min-h-screen lg:h-[100dvh] lg:overflow-hidden grid grid-cols-1 bg-[#F7FAF9]" :class="(isKasirAppMode || isCsAppMode) ? 'lg:grid-cols-[1.08fr_0.92fr]' : 'lg:grid-cols-[0.9fr_1.1fr]'" x-data="authPage()" x-init="initAuthPage()">
 
     <!-- =====================================================================
-         BRANDING / TERMINAL INFO PANEL — SLATE #0D2620 (Fixed on Desktop, Moves to Right on APK App Mode)
+         BRANDING / TERMINAL INFO PANEL — SLATE #0D2620 (Fixed on Desktop, Moves to Right on App Mode)
          ===================================================================== -->
-    <aside :class="isKasirAppMode ? 'lg:order-2 lg:border-b-0 lg:border-l order-2 border-t lg:border-t-0' : 'lg:border-b-0 lg:border-r order-2 lg:order-1 border-t lg:border-t-0'" class="relative bg-[#0D2620] text-white p-6 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-between lg:h-[100dvh] lg:overflow-y-auto custom-scrollbar border-[#143B32]">
-        <!-- Brand Header (Non-clickable App Identity when in APK Mode; Link to Home in Web Portal) -->
+    <aside :class="(isKasirAppMode || isCsAppMode) ? 'lg:order-2 lg:border-b-0 lg:border-l order-2 border-t lg:border-t-0' : 'lg:border-b-0 lg:border-r order-2 lg:order-1 border-t lg:border-t-0'" class="relative bg-[#0D2620] text-white p-6 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-between lg:h-[100dvh] lg:overflow-y-auto custom-scrollbar border-[#143B32]">
+        <!-- Brand Header (Non-clickable App Identity when in App Mode; Link to Home in Web Portal) -->
         <div class="relative z-10">
-            <a x-show="!isKasirAppMode" href="/" class="inline-flex items-center gap-3">
+            <a x-show="!isKasirAppMode && !isCsAppMode" href="/" class="inline-flex items-center gap-3">
                 <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-10 h-10 object-contain">
                 <div class="leading-none">
                     <span class="block text-lg font-extrabold tracking-[0.06em] uppercase text-white">TANDHA</span>
@@ -39,11 +39,23 @@
                     <span class="block text-[10px] font-bold tracking-[0.08em] text-[#34D399] mt-0.5">by SEKA GROUP <span class="font-medium tracking-normal text-slate-300">· Terminal Transaksi Cabang</span></span>
                 </div>
             </div>
+            <div x-show="isCsAppMode" x-cloak class="inline-flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#143B32] border border-[#34D399]/30 p-1.5 flex items-center justify-center shrink-0">
+                    <img src="/assets/Logo%20Tandha.svg" alt="TANDHA CS" class="w-full h-full object-contain">
+                </div>
+                <div class="leading-none">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-extrabold tracking-[0.04em] uppercase text-white">TANDHA CS</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#34D399] text-[#0D2620] uppercase tracking-wider">WebAPK CS</span>
+                    </div>
+                    <span class="block text-[10px] font-bold tracking-[0.08em] text-[#34D399] mt-0.5">by SEKA GROUP <span class="font-medium tracking-normal text-slate-300">· Inbox Live Chat Pelanggan</span></span>
+                </div>
+            </div>
         </div>
 
-        <!-- Product Context (Website Pitch vs Cashier App Terminal Guidance) -->
+        <!-- Product Context (Website Pitch vs Cashier App vs CS WebAPK Guidance) -->
         <div class="relative z-10 my-10 lg:my-0 max-w-lg space-y-6">
-            <div x-show="!isKasirAppMode">
+            <div x-show="!isKasirAppMode && !isCsAppMode">
                 <span class="text-xs font-bold tracking-wider uppercase text-[#34D399] block mb-2.5">Portal Akun Usaha TANDHA</span>
                 <h1 class="text-2xl sm:text-3xl lg:text-[2.1rem] font-extrabold leading-[1.2] tracking-tight text-white">
                     Satu akun bisnis untuk kasir, kontrol stok cabang, dan konsultasi penambahan fitur.
@@ -63,7 +75,17 @@
                 </p>
             </div>
 
-            <div x-show="!isKasirAppMode" class="border-t border-[#143B32] pt-5 space-y-4 text-xs">
+            <div x-show="isCsAppMode" x-cloak>
+                <span class="text-xs font-bold tracking-wider uppercase text-[#34D399] block mb-2.5">WebAPK Customer Service (iPhone &amp; HP)</span>
+                <h1 class="text-2xl sm:text-3xl lg:text-[2rem] font-extrabold leading-[1.2] tracking-tight text-white">
+                    Balas live chat pengunjung &amp; konsultasi klien lebih cepat dari HP.
+                </h1>
+                <p class="mt-3.5 text-sm leading-relaxed text-slate-300">
+                    Mode WebAPK ini berjalan langsung di Safari iPhone maupun Chrome tanpa file <code>.apk</code>. Masuk dengan akun <b>Customer Service</b> atau <b>Super Admin</b> Anda.
+                </p>
+            </div>
+
+            <div x-show="!isKasirAppMode && !isCsAppMode" class="border-t border-[#143B32] pt-5 space-y-4 text-xs">
                 <div class="flex items-start gap-3">
                     <div class="w-7 h-7 rounded-lg bg-[#143B32] border border-white/15 text-[#34D399] flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -118,32 +140,32 @@
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="showDemoDrawer ? 'rotate-180' : ''"></i>
                 </button>
 
-                <div x-show="showDemoDrawer" x-cloak class="mt-3 grid gap-2" :class="isKasirAppMode ? 'grid-cols-1 max-w-xs' : 'grid-cols-2 sm:grid-cols-3'">
-                    <button type="button" @click="quickLogin('kasir@kopi.id', 'password123', isKasirAppMode ? '/pos?app=kasir' : '/pos')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                <div x-show="showDemoDrawer" x-cloak class="mt-3 grid gap-2" :class="isKasirAppMode ? 'grid-cols-1 max-w-xs' : (isCsAppMode ? 'grid-cols-2 max-w-md' : 'grid-cols-2 sm:grid-cols-3')">
+                    <button x-show="!isCsAppMode" type="button" @click="quickLogin('kasir@kopi.id', 'password123', isKasirAppMode ? '/pos?app=kasir' : '/pos')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Kasir POS</div>
                         <div class="text-[10px] text-slate-300">Layar Transaksi Outlet</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('owner@kopi.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode && !isCsAppMode" type="button" @click="quickLogin('owner@kopi.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Owner Bisnis</div>
                         <div class="text-[10px] text-slate-300">Dashboard &amp; Laba</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('admin@kopi.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode && !isCsAppMode" type="button" @click="quickLogin('admin@kopi.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Admin Toko</div>
                         <div class="text-[10px] text-slate-300">Stok &amp; Produk</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('superadmin@pos.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('superadmin@pos.id', 'password123', isCsAppMode ? '/dashboard?tab=cs_inbox&app=cs' : '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Super Admin</div>
                         <div class="text-[10px] text-slate-300">Monitor Semua Klien</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('cs@pos.id', 'password123', '/dashboard')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('cs@pos.id', 'password123', '/dashboard?tab=cs_inbox&app=cs')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Customer Service</div>
                         <div class="text-[10px] text-slate-300">Jawab Chat Live</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('klien@usaha.id', 'password123', '/dashboard?tab=billing')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode && !isCsAppMode" type="button" @click="quickLogin('klien@usaha.id', 'password123', '/dashboard?tab=billing')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Akun Klien Baru</div>
                         <div class="text-[10px] text-slate-300">Langganan / Konsultasi</div>
                     </button>
-                    <button x-show="!isKasirAppMode" type="button" @click="quickLogin('michael@kopisenopati.com', 'password123', '/dashboard?tab=consultation')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
+                    <button x-show="!isKasirAppMode && !isCsAppMode" type="button" @click="quickLogin('michael@kopisenopati.com', 'password123', '/dashboard?tab=consultation')" class="px-2.5 py-2 bg-[#143B32] hover:border-[#0D7A5F] border border-white/15 rounded-lg text-left transition">
                         <div class="text-[11px] font-bold text-white">Klien Konsultasi</div>
                         <div class="text-[10px] text-slate-300">Lacak UAT &amp; Status</div>
                     </button>
@@ -153,17 +175,17 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#647C76]">
                 <span>© 2026 TANDHA — Developed by SEKA GROUP</span>
-                <span x-text="isKasirAppMode ? 'Aplikasi Kasir Cabang (Stand-alone)' : 'Multi-Outlet POS System'"></span>
+                <span x-text="isKasirAppMode ? 'Aplikasi Kasir Cabang (Stand-alone)' : (isCsAppMode ? 'WebAPK Customer Service (iPhone & HP)' : 'Multi-Outlet POS System')"></span>
             </div>
         </div>
     </aside>
 
     <!-- =====================================================================
-         AUTH PANEL (Right side scrolls independently on Desktop, Left on Kasir APK App Mode)
+         AUTH PANEL (Right side scrolls independently on Desktop, Left on App Mode)
          ===================================================================== -->
-    <main id="auth-main-scroll" :class="isKasirAppMode ? 'order-1 lg:order-1 bg-[#F7FAF9] justify-center' : 'order-1 lg:order-2 bg-white justify-between'" class="flex flex-col p-5 sm:p-10 lg:p-14 lg:h-[100dvh] lg:overflow-y-auto">
-        <!-- Website Top Bar (Strictly Hidden in Kasir APK Mode — No back to Beranda / Fitur / Harga / Konsultasi) -->
-        <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E5E0D5] text-xs font-semibold">
+    <main id="auth-main-scroll" :class="(isKasirAppMode || isCsAppMode) ? 'order-1 lg:order-1 bg-[#F7FAF9] justify-center' : 'order-1 lg:order-2 bg-white justify-between'" class="flex flex-col p-5 sm:p-10 lg:p-14 lg:h-[100dvh] lg:overflow-y-auto">
+        <!-- Website Top Bar (Strictly Hidden in App Mode — No back to Beranda / Fitur / Harga / Konsultasi) -->
+        <div x-show="!isKasirAppMode && !isCsAppMode" class="max-w-xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E5E0D5] text-xs font-semibold">
             <a href="/" class="text-[#3D544E] hover:text-[#0D2620] inline-flex items-center gap-1.5 transition">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                 <span>Beranda TANDHA</span>
@@ -175,8 +197,8 @@
             </div>
         </div>
 
-        <!-- Form Area (Clean White App Card in Kasir APK Mode, Flat Canvas on Website) -->
-        <div class="tandha-auth-form-stage w-full mx-auto space-y-6" :class="isKasirAppMode ? 'max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-[#E5E0D5] shadow-sm my-auto' : 'max-w-xl my-8'">
+        <!-- Form Area (Clean White App Card in App Mode, Flat Canvas on Website) -->
+        <div class="tandha-auth-form-stage w-full mx-auto space-y-6" :class="(isKasirAppMode || isCsAppMode) ? 'max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-[#E5E0D5] shadow-sm my-auto' : 'max-w-xl my-8'">
 
             <!-- Logged-In Banner -->
             <div x-show="alreadyLoggedIn" class="p-5 bg-[#0D2620] text-white rounded-xl border border-[#143B32] space-y-4" x-cloak>
@@ -215,9 +237,9 @@
 
             <!-- Heading + Segmented Tab -->
             <div>
-                <div x-show="isKasirAppMode && tab !== 'forgot'" x-cloak class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#E6F4EF] border border-[#0D7A5F]/20 text-[11px] font-bold text-[#0D7A5F] mb-3">
+                <div x-show="(isKasirAppMode || isCsAppMode) && tab !== 'forgot'" x-cloak class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#E6F4EF] border border-[#0D7A5F]/20 text-[11px] font-bold text-[#0D7A5F] mb-3">
                     <img src="/assets/Logo%20Tandha.svg" alt="TANDHA" class="w-3.5 h-3.5 object-contain">
-                    <span>TANDHA Kasir · Mode Aplikasi</span>
+                    <span x-text="isCsAppMode ? 'TANDHA CS · Mode WebAPK' : 'TANDHA Kasir · Mode Aplikasi'"></span>
                 </div>
                 <div x-show="tab === 'forgot'" x-cloak class="mb-3">
                     <button type="button" @click="backToLoginTab()"
@@ -226,11 +248,11 @@
                     </button>
                 </div>
                 <h2 class="text-2xl font-extrabold text-[#0D2620] tracking-tight"
-                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru') : (isKasirAppMode ? 'Login Kasir Cabang' : (tab === 'login' ? 'Masuk ke Akun TANDHA' : 'Daftarkan Bisnis Baru'))"></h2>
+                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru') : (isKasirAppMode ? 'Login Kasir Cabang' : (isCsAppMode ? 'Login Customer Service' : (tab === 'login' ? 'Masuk ke Akun TANDHA' : 'Daftarkan Bisnis Baru')))"></h2>
                 <p class="text-sm text-[#3D544E] mt-1"
-                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Masukkan email akun terdaftar Anda untuk menerima 6 digit kode verifikasi reset kata sandi.' : 'Masukkan 6 digit kode yang terkirim ke email Anda beserta kata sandi baru.') : (isKasirAppMode ? 'Masukkan email dan kata sandi akun Kasir Anda untuk membuka terminal penjualan.' : (tab === 'login' ? 'Masukkan email dan kata sandi akun Anda untuk masuk ke portal klien, kasir, atau dashboard.' : 'Lengkapi identitas PIC, alamat pribadi, profil &amp; alamat perusahaan, serta pengaturan awal outlet utama Anda.'))"></p>
+                    x-text="tab === 'forgot' ? (forgotStep === 'request' ? 'Masukkan email akun terdaftar Anda untuk menerima 6 digit kode verifikasi reset kata sandi.' : 'Masukkan 6 digit kode yang terkirim ke email Anda beserta kata sandi baru.') : (isKasirAppMode ? 'Masukkan email dan kata sandi akun Kasir Anda untuk membuka terminal penjualan.' : (isCsAppMode ? 'Masukkan email dan kata sandi akun Customer Service / Super Admin Anda untuk membuka Inbox CS.' : (tab === 'login' ? 'Masukkan email dan kata sandi akun Anda untuk masuk ke portal klien, kasir, atau dashboard.' : 'Lengkapi identitas PIC, alamat pribadi, profil &amp; alamat perusahaan, serta pengaturan awal outlet utama Anda.')))"></p>
 
-                <div x-show="!isKasirAppMode && tab !== 'forgot'" class="mt-5 p-1 bg-[#F3EFE6] border border-[#E5E0D5] rounded-xl grid grid-cols-2 gap-1">
+                <div x-show="!isKasirAppMode && !isCsAppMode && tab !== 'forgot'" class="mt-5 p-1 bg-[#F3EFE6] border border-[#E5E0D5] rounded-xl grid grid-cols-2 gap-1">
                     <button type="button" @click="tab = 'login'"
                         :class="tab === 'login' ? 'bg-white text-[#0D2620] shadow-sm border border-[#E5E0D5]' : 'text-[#3D544E] hover:text-[#0D2620] border border-transparent'"
                         class="py-2.5 px-4 rounded-lg text-xs font-bold transition">
@@ -956,13 +978,16 @@
 
         </div>
 
-        <!-- Bottom Link (Hidden in Kasir APK Mode so Cashier stays inside App) -->
-        <div x-show="!isKasirAppMode" class="max-w-xl w-full mx-auto pt-5 pb-6 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#647C76]">
+        <!-- Bottom Link (Hidden in App Mode so User stays inside App) -->
+        <div x-show="!isKasirAppMode && !isCsAppMode" class="max-w-xl w-full mx-auto pt-5 pb-6 border-t border-[#E5E0D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#647C76]">
             <span>TANDHA • Developed by SEKA GROUP</span>
             <a href="/contact" class="font-semibold text-[#0D7A5F] hover:text-[#095C47] transition">Butuh Bantuan / Konsultasi? →</a>
         </div>
         <div x-show="isKasirAppMode" x-cloak class="max-w-md w-full mx-auto pt-4 text-center text-[11px] text-[#647C76]">
             Butuh akun kasir atau reset akses cabang? Hubungi <b>Pemilik Usaha (Owner)</b> melalui portal web TANDHA.
+        </div>
+        <div x-show="isCsAppMode" x-cloak class="max-w-md w-full mx-auto pt-4 text-center text-[11px] text-[#647C76]">
+            Akses akun tim Customer Service TANDHA dikelola oleh <b>Super Admin</b> di panel Inbox CS.
         </div>
     </main>
 </div>
@@ -979,8 +1004,17 @@ function authPage() {
     const antibotDriver = @json($antibotDriver);
     const turnstileActive = @json($turnstileActive);
     const turnstileSiteKey = @json($turnstileSiteKey);
+    const sanitizeRedirect = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s || !s.startsWith('/') || s.startsWith('//') || s.includes('\\') || /[\x00-\x1f]/.test(s)) {
+            return '';
+        }
+        return s;
+    };
+    const safeRedirectParam = sanitizeRedirect(params.get('redirect'));
     const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isKasirApp = params.get('app') === 'kasir' || isStandaloneApp;
+    const isCsApp = params.get('app') === 'cs' || safeRedirectParam.includes('tab=cs_inbox');
+    const isKasirApp = !isCsApp && (params.get('app') === 'kasir' || isStandaloneApp);
 
     const emptyAntiBotState = () => ({
         progress: 0,
@@ -1002,19 +1036,12 @@ function authPage() {
         error: '',
     });
 
-    const sanitizeRedirect = (raw) => {
-        const s = String(raw || '').trim();
-        if (!s || !s.startsWith('/') || s.startsWith('//') || s.includes('\\') || /[\x00-\x1f]/.test(s)) {
-            return '';
-        }
-        return s;
-    };
-
     return {
         isKasirAppMode: isKasirApp,
+        isCsAppMode: isCsApp,
         apkBlockedNotice: '',
-        tab: isKasirApp ? 'login' : (params.get('tab') === 'register' ? 'register' : 'login'),
-        redirectTarget: sanitizeRedirect(params.get('redirect')),
+        tab: (isKasirApp || isCsApp) ? 'login' : (params.get('tab') === 'register' ? 'register' : 'login'),
+        redirectTarget: safeRedirectParam,
         existingToken: localStorage.getItem('pos_token') || '',
         currentUser: (() => { try { return JSON.parse(localStorage.getItem('pos_user') || '{}') || {}; } catch (_) { localStorage.removeItem('pos_user'); return {}; } })(),
         showLoginPassword: false,
@@ -1468,6 +1495,9 @@ function authPage() {
                     if (this.isKasirAppMode && this.currentUser.role !== 'cashier') {
                         await this.logoutCurrent(false);
                     }
+                    if (this.isCsAppMode && !['customer_service', 'superadmin'].includes(this.currentUser.role)) {
+                        await this.logoutCurrent(false);
+                    }
                 } else {
                     await this.logoutCurrent(false);
                 }
@@ -1482,9 +1512,10 @@ function authPage() {
         },
         resolveRedirectForUser(userObj, explicitRedirect = null) {
             const safeRedirect = this.sanitizeRedirectUrl(explicitRedirect);
-            if (!userObj) return safeRedirect || (this.isKasirAppMode ? '/pos?app=kasir' : '/dashboard?tab=billing');
+            if (!userObj) return safeRedirect || (this.isKasirAppMode ? '/pos?app=kasir' : (this.isCsAppMode ? '/dashboard?tab=cs_inbox&app=cs' : '/dashboard?tab=billing'));
             if (this.isKasirAppMode && userObj.role === 'cashier') return '/pos?app=kasir';
-            if (userObj.role === 'superadmin' || userObj.role === 'customer_service') return '/dashboard';
+            if (userObj.role === 'customer_service') return '/dashboard?tab=cs_inbox&app=cs';
+            if (userObj.role === 'superadmin') return (this.isCsAppMode || (safeRedirect && safeRedirect.includes('tab=cs_inbox'))) ? (safeRedirect || '/dashboard?tab=cs_inbox&app=cs') : '/dashboard';
             if (userObj.role === 'cashier') return '/pos';
             if (userObj.role === 'admin') return '/dashboard';
             if (safeRedirect) return safeRedirect;
@@ -1784,6 +1815,11 @@ function authPage() {
                     if (this.isKasirAppMode && result.data && result.data.user && result.data.user.role !== 'cashier') {
                         await this.logoutCurrent(false);
                         Swal.fire({ icon: 'error', title: 'Khusus Akun Kasir', text: 'Aplikasi Kasir (APK) hanya untuk akun Kasir (Cashier).', confirmButtonColor: '#0D7A5F' });
+                        return;
+                    }
+                    if (this.isCsAppMode && result.data && result.data.user && !['customer_service', 'superadmin'].includes(result.data.user.role)) {
+                        await this.logoutCurrent(false);
+                        Swal.fire({ icon: 'error', title: 'Khusus Customer Service', text: 'WebAPK Customer Service ini khusus untuk akun Customer Service atau Super Admin.', confirmButtonColor: '#0D7A5F' });
                         return;
                     }
                     localStorage.setItem('pos_token', result.data.token);

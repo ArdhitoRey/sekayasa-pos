@@ -89,6 +89,10 @@ Route::get('/dashboard', function () {
     return view('dashboard.index');
 })->name('dashboard');
 
+Route::get('/cs', function () {
+    return redirect('/dashboard?tab=cs_inbox&app=cs');
+})->name('cs.app');
+
 Route::get('/download/kasir-apk', function () {
     $apkPath = public_path('downloads/tandha-kasir.apk');
     if (is_file($apkPath)) {
@@ -104,15 +108,5 @@ Route::get('/download/kasir-apk', function () {
 })->name('download.kasir_apk');
 
 Route::get('/download/cs-apk', function () {
-    $apkPath = public_path('downloads/tandha-cs.apk');
-    if (is_file($apkPath)) {
-        return response()->download($apkPath, 'tandha-cs-mobile.apk', [
-            'Content-Type' => 'application/vnd.android.package-archive',
-        ]);
-    }
-    $externalUrl = (string) config('app.cs_apk_download_url', '');
-    if ($externalUrl !== '' && preg_match('#^https?://#i', $externalUrl) === 1) {
-        return redirect()->away($externalUrl);
-    }
-    return redirect('/dashboard?tab=cs_inbox&cs_apk=pending');
+    return redirect('/dashboard?tab=cs_inbox&app=cs&webapk=1');
 })->name('download.cs_apk');

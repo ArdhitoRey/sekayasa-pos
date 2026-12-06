@@ -9,12 +9,19 @@
     <link rel="icon" type="image/svg+xml" href="/assets/Logo%20Tandha.svg?v=5">
     <link rel="shortcut icon" href="/favicon.ico?v=5">
 
+    @php
+        $isCsAppContext = request()->query('app') === 'cs'
+            || request()->query('tab') === 'cs_inbox'
+            || request()->is('cs')
+            || str_contains((string) request()->query('redirect', ''), 'tab=cs_inbox');
+    @endphp
     <!-- PWA WebAPK Meta Tags -->
-    <link rel="manifest" href="/manifest.json?v=5">
+    <link id="tandha-pwa-manifest" rel="manifest" href="{{ $isCsAppContext ? '/manifest-cs.json?v=1' : '/manifest.json?v=5' }}">
     <meta name="theme-color" content="#0D2620">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Tandha Kasir">
+    <meta id="tandha-apple-app-title" name="apple-mobile-web-app-title" content="{{ $isCsAppContext ? 'TANDHA CS' : 'Tandha Kasir' }}">
     <link rel="apple-touch-icon" href="/tandha-maskable-192.png?v=5">
 
     <!-- Typography -->
@@ -284,6 +291,83 @@
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
         }
+
+        window.__tandhaDeferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.__tandhaDeferredInstallPrompt = e;
+        });
+
+        window.syncTandhaCsWebApkMeta = function (enableCs = true) {
+            const manifestEl = document.getElementById('tandha-pwa-manifest');
+            if (manifestEl) {
+                manifestEl.setAttribute('href', enableCs ? '/manifest-cs.json?v=1' : '/manifest.json?v=5');
+            }
+            const titleEl = document.getElementById('tandha-apple-app-title');
+            if (titleEl) {
+                titleEl.setAttribute('content', enableCs ? 'TANDHA CS' : 'Tandha Kasir');
+            }
+        };
+
+        window.triggerTandhaInstallCsWebApk = async function () {
+            window.syncTandhaCsWebApkMeta(true);
+            if (window.location && window.location.pathname === '/dashboard' && window.history && typeof window.history.replaceState === 'function') {
+                const sp = new URLSearchParams(window.location.search);
+                if (sp.get('tab') !== 'cs_inbox' || sp.get('app') !== 'cs') {
+                    sp.set('tab', 'cs_inbox');
+                    sp.set('app', 'cs');
+                    sp.delete('webapk');
+                    window.history.replaceState({}, document.title, window.location.pathname + '?' + sp.toString());
+                }
+            }
+
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'WebAPK TANDHA CS Sudah Aktif',
+                    html: '<p class="text-sm text-slate-600 leading-relaxed">Anda sedang membuka <b>TANDHA CS</b> langsung dari layar utama perangkat (mode WebAPK). Pastikan tombol <b>Aktifkan Notifikasi</b> di halaman inbox sudah aktif agar pesan pelanggan langsung muncul.</p>',
+                    confirmButtonText: 'Mengerti',
+                    confirmButtonColor: '#0D7A5F',
+                });
+                return;
+            }
+
+            if (window.__tandhaDeferredInstallPrompt) {
+                const res = await Swal.fire({
+                    icon: 'info',
+                    title: 'Pasang TANDHA CS (WebAPK)',
+                    html: '<p class="text-sm text-slate-600 leading-relaxed">Pasang aplikasi <b>TANDHA CS</b> langsung ke layar utama perangkat Anda tanpa perlu file <code>.apk</code> agar inbox live chat lebih cepat diakses.</p>',
+                    showCancelButton: true,
+                    confirmButtonText: 'Pasang Sekarang',
+                    cancelButtonText: 'Lihat Panduan iPhone',
+                    confirmButtonColor: '#0D7A5F',
+                });
+                if (res.isConfirmed && window.__tandhaDeferredInstallPrompt) {
+                    const promptEvt = window.__tandhaDeferredInstallPrompt;
+                    window.__tandhaDeferredInstallPrompt = null;
+                    await promptEvt.prompt().catch(() => {});
+                    return;
+                }
+            }
+
+            await Swal.fire({
+                icon: 'info',
+                title: 'Panduan Pasang WebAPK TANDHA CS',
+                html: `<div style="text-align:left;font-size:13px;line-height:1.65">
+                    Pasang <b>TANDHA CS</b> ke layar utama iPhone atau HP Anda tanpa perlu file <code>.apk</code>:<br><br>
+                    <b>1. iPhone / iPad (Safari):</b><br>
+                    &bull; Pastikan membuka halaman ini di <b>Safari</b> (bukan browser dalam WhatsApp/Instagram).<br>
+                    &bull; Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas &#8593;) di bilah bawah Safari.<br>
+                    &bull; Pilih <b>Tambahkan ke Layar Utama (Add to Home Screen)</b> &rarr; ketuk <b>Tambah</b> (nama otomatis <b>TANDHA CS</b>).<br>
+                    &bull; Buka dari ikon Home Screen lalu ketuk <b>Aktifkan Notifikasi</b> <i>(notifikasi WebAPK didukung di iOS 16.4+)</i>.<br><br>
+                    <b>2. Android (Chrome) / Desktop (Chrome/Edge):</b><br>
+                    &bull; Ketuk menu browser (<b>&#8942;</b>) &rarr; pilih <b>Tambahkan ke Layar Utama / Install App</b>.
+                </div>`,
+                confirmButtonText: 'Mengerti',
+                confirmButtonColor: '#0D7A5F',
+            });
+        };
 
         window.triggerTandhaInstallApk = async function (mode = 'webapk') {
             if (!window.__tandhaCanInstallApk) {

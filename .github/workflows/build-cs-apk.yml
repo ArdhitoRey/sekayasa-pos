@@ -1,12 +1,6 @@
-name: Build TANDHA CS Mobile APK
+name: Build TANDHA CS Mobile APK (Manual Archive)
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'android-cs-apk/**'
-      - '.github/workflows/build-cs-apk.yml'
   workflow_dispatch:
     inputs:
       portal_url:

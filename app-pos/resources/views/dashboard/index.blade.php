@@ -3664,15 +3664,18 @@
                             class="px-3 py-2 rounded-lg border text-xs font-bold transition inline-flex items-center gap-1.5"
                             :class="csNotifPermission === 'granted' ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'">
                             <span class="w-2 h-2 rounded-full" :class="csNotifPermission === 'granted' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
-                            <span x-text="hasAndroidCsBridge ? 'Notifikasi HP: Aktif' : (csNotifPermission === 'granted' ? 'Notifikasi Web: Aktif' : 'Aktifkan Notifikasi')"></span>
+                            <span x-text="isStandaloneWebApp ? (csNotifPermission === 'granted' ? 'Notifikasi WebAPK: Aktif' : 'Aktifkan Notifikasi WebAPK') : (csNotifPermission === 'granted' ? 'Notifikasi Web: Aktif' : 'Aktifkan Notifikasi')"></span>
                         </button>
-                        <button x-show="!hasAndroidCsBridge" type="button" @click="downloadCsApk()"
-                            class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
-                            <span>Download APK CS</span>
+                        <button x-show="!isStandaloneWebApp" type="button" @click="installCsWebApk()"
+                            class="px-3.5 py-2 rounded-lg bg-[#0D7A5F] hover:bg-[#095C47] text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                            title="Panduan pemasangan WebAPK TANDHA CS di iPhone (Safari) atau Android">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Pasang WebAPK CS</span>
                         </button>
-                        <button x-show="hasAndroidCsBridge" type="button" @click="openApkServerSettings()"
-                            class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                            Atur Server APK
+                        <button x-show="isStandaloneWebApp" x-cloak type="button" @click="installCsWebApk()"
+                            class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[#0D7A5F] text-xs font-bold transition inline-flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span>WebAPK CS Aktif</span>
                         </button>
                         <button x-show="user.role === 'superadmin'" type="button" @click="openCsAgentModal()"
                             class="px-3.5 py-2 rounded-lg bg-[#0D2620] hover:bg-[#143B32] text-[#34D399] text-xs font-bold transition">
@@ -5807,7 +5810,7 @@ function dashboardApp() {
         csLastVisitorMsgId: 0,
         csNotifPermission: (typeof Notification !== 'undefined' ? Notification.permission : 'default'),
         csNotifPollTimer: null,
-        hasAndroidCsBridge: typeof window !== 'undefined' && typeof window.TandhaCsBridge !== 'undefined',
+        isStandaloneWebApp: typeof window !== 'undefined' && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (window.navigator && window.navigator.standalone === true)),
         csReplyTemplates: [
             { id: 'greet', label: 'Sapaan Awal', text: 'Halo Kak {name}, terima kasih telah menghubungi Customer Service TANDHA. Ada yang bisa kami bantu hari ini?' },
             { id: 'register', label: 'Cara Daftar & OTP', text: 'Halo Kak {name}, silakan daftar akun melalui menu Masuk / Daftar (/login?tab=register). Data 38 Provinsi & 514 Kota/Kab. sudah tersedia otomatis. Bila kode OTP belum masuk ke Inbox, mohon cek folder Spam/Promosi atau gunakan Login Google.' },
@@ -6958,10 +6961,15 @@ function dashboardApp() {
         },
 
         async initDashboard() {
-            if (!this.token) { window.location.href = '/login'; return; }
             const urlParams = new URLSearchParams((typeof window !== 'undefined' && window.location && window.location.search) ? window.location.search : '');
             const requestedTab = urlParams.get('tab');
             const requestedChatId = Number(urlParams.get('chat_id') || 0);
+            const requestedCsApp = urlParams.get('app') === 'cs' || requestedTab === 'cs_inbox';
+            const openWebApkGuide = urlParams.get('webapk') === '1';
+            if (!this.token) {
+                window.location.href = requestedCsApp ? this.csLoginUrl() : '/login';
+                return;
+            }
             try {
                 await this.loadInitialProfile();
                 if (this.user && this.user.role === 'cashier') {
@@ -6969,7 +6977,7 @@ function dashboardApp() {
                     return;
                 }
                 if (this.user && this.user.role === 'superadmin') {
-                    if (requestedTab === 'cs_inbox' || requestedChatId > 0) {
+                    if (requestedTab === 'cs_inbox' || requestedChatId > 0 || requestedCsApp) {
                         await this.setTab('cs_inbox');
                     } else {
                         this.loadCsChats();
@@ -6991,6 +6999,9 @@ function dashboardApp() {
                     this.startGlobalCsNotificationWatch();
                     if (requestedChatId > 0 && this.tab === 'cs_inbox') {
                         await this.openCsChat(requestedChatId);
+                    }
+                    if (openWebApkGuide && this.tab === 'cs_inbox') {
+                        this.installCsWebApk();
                     }
                 }
             } catch (err) {
@@ -7161,7 +7172,11 @@ function dashboardApp() {
             if (!silent) this.isFetching += 1;
             try {
                 const res = await fetch(url, fetchOptions);
-                if (res.status === 401) { localStorage.removeItem('pos_token'); window.location.href = '/login'; throw new Error('Expired'); }
+                if (res.status === 401) {
+                    localStorage.removeItem('pos_token');
+                    window.location.href = this.isCsWebAppContext() ? this.csLoginUrl() : '/login';
+                    throw new Error('Expired');
+                }
                 return res;
             } finally {
                 if (!silent) this.isFetching = Math.max(0, this.isFetching - 1);
@@ -7193,7 +7208,7 @@ function dashboardApp() {
                 ...(this.business.feature_settings || {}),
             };
             this.syncConsultDefaultsFromBusiness();
-            this.syncAndroidCsBridge();
+            this.syncCsWebApkMeta();
         },
         syncConsultDefaultsFromBusiness() {
             if (!this.business) return;
@@ -7302,6 +7317,7 @@ function dashboardApp() {
                 this.stopDashboardCsPolling();
                 tasks.push(this.loadAdminPlatform());
             } else if (t === 'cs_inbox') {
+                this.syncCsWebApkMeta(true);
                 tasks.push(this.loadCsChats());
                 if (this.user && this.user.role === 'superadmin') {
                     tasks.push(this.loadCsAgents());
@@ -7480,48 +7496,52 @@ function dashboardApp() {
                 this.csPollTimer = null;
             }
         },
-        syncAndroidCsBridge() {
-            this.hasAndroidCsBridge = typeof window !== 'undefined' && typeof window.TandhaCsBridge !== 'undefined';
-            if (this.hasAndroidCsBridge) {
-                this.csNotifPermission = 'granted';
+        isCsWebAppContext() {
+            const search = (typeof window !== 'undefined' && window.location && window.location.search) ? window.location.search : '';
+            const sp = new URLSearchParams(search);
+            return Boolean(
+                (this.user && this.user.role === 'customer_service') ||
+                sp.get('app') === 'cs' ||
+                sp.get('tab') === 'cs_inbox'
+            );
+        },
+        csLoginUrl() {
+            return '/login?app=cs&redirect=' + encodeURIComponent('/dashboard?tab=cs_inbox&app=cs');
+        },
+        syncCsWebApkMeta(forceCs = false) {
+            this.isStandaloneWebApp = typeof window !== 'undefined' && (
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                (window.navigator && window.navigator.standalone === true)
+            );
+            const enableCs = Boolean(forceCs || this.tab === 'cs_inbox' || (this.user && this.user.role === 'customer_service'));
+            if (typeof window !== 'undefined' && typeof window.syncTandhaCsWebApkMeta === 'function') {
+                window.syncTandhaCsWebApkMeta(enableCs);
             }
-            if (!this.hasAndroidCsBridge || !this.user || !this.token) return;
-            try {
-                const origin = (window.location && window.location.origin) ? window.location.origin : '';
-                if (['customer_service', 'superadmin'].includes(this.user.role)) {
-                    window.TandhaCsBridge.syncAuthSession(
-                        origin,
-                        String(this.token),
-                        String(this.user.role || ''),
-                        String(this.user.name || 'CS TANDHA')
-                    );
-                } else if (typeof window.TandhaCsBridge.clearAuthSession === 'function') {
-                    window.TandhaCsBridge.clearAuthSession();
+            if (enableCs && typeof window !== 'undefined' && window.location && window.location.pathname === '/dashboard' && window.history && typeof window.history.replaceState === 'function') {
+                const sp = new URLSearchParams(window.location.search);
+                if (this.user && this.user.role === 'customer_service' && (sp.get('tab') !== 'cs_inbox' || sp.get('app') !== 'cs')) {
+                    sp.set('tab', 'cs_inbox');
+                    sp.set('app', 'cs');
+                    sp.delete('webapk');
+                    window.history.replaceState({}, document.title, window.location.pathname + '?' + sp.toString());
                 }
-            } catch (_) {}
+            }
         },
         async requestCsNotificationPermission() {
-            if (this.hasAndroidCsBridge) {
-                this.csNotifPermission = 'granted';
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Notifikasi HP Aktif',
-                        text: 'Aplikasi TANDHA CS di HP Anda otomatis memantau chat masuk di latar belakang dan membunyikan notifikasi real-time.',
-                        timer: 2200,
-                        showConfirmButton: false,
-                    });
-                }
-                return;
-            }
             if (typeof Notification === 'undefined') {
                 if (typeof Swal !== 'undefined') {
-                    Swal.fire({
+                    const res = await Swal.fire({
                         icon: 'info',
-                        title: 'Browser Tidak Mendukung Notifikasi',
-                        text: 'Gunakan Chrome modern atau unduh APK TANDHA CS untuk notifikasi push langsung di HP Anda.',
+                        title: 'Pasang WebAPK CS Terlebih Dahulu',
+                        html: '<p class="text-sm text-slate-600 leading-relaxed">Pada Safari iPhone, izin notifikasi Web App (<b>iOS 16.4+</b>) baru tersedia setelah Anda memasang <b>TANDHA CS</b> ke Layar Utama (WebAPK). Saat tab Inbox CS terbuka, bunyi penanda pesan baru tetap aktif otomatis.</p>',
+                        showCancelButton: true,
+                        confirmButtonText: 'Cara Pasang WebAPK CS',
+                        cancelButtonText: 'Tutup',
                         confirmButtonColor: '#0D7A5F',
                     });
+                    if (res && res.isConfirmed) {
+                        this.installCsWebApk();
+                    }
                 }
                 return;
             }
@@ -7543,7 +7563,7 @@ function dashboardApp() {
                     Swal.fire({
                         icon: 'warning',
                         title: 'Izin Notifikasi Ditolak',
-                        text: 'Aktifkan izin Notifikasi pada pengaturan situs browser agar alert chat masuk muncul.',
+                        text: 'Aktifkan izin Notifikasi pada pengaturan situs / WebAPK browser agar alert chat masuk muncul.',
                         confirmButtonColor: '#0D7A5F',
                     });
                 }
@@ -7608,27 +7628,39 @@ function dashboardApp() {
                         }
                     }
                     this.playCsNotificationChime();
-                    if (this.hasAndroidCsBridge && window.TandhaCsBridge && typeof window.TandhaCsBridge.notifyIncoming === 'function') {
-                        try {
-                            window.TandhaCsBridge.notifyIncoming(title, body, chatId);
-                        } catch (_) {}
-                    }
-                    if (!this.hasAndroidCsBridge && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                        try {
-                            const notif = new Notification(title, {
-                                body: body,
-                                tag: 'tandha-cs-' + chatId,
-                            });
-                            notif.onclick = () => {
-                                try { window.focus(); } catch (_) {}
-                                this.setTab('cs_inbox').then(() => {
-                                    if (chatId > 0) this.openCsChat(chatId);
-                                });
-                                notif.close();
-                            };
-                        } catch (_) {}
-                    }
+                    this.dispatchCsWebNotification(title, body, chatId);
                 }
+            } catch (_) {}
+        },
+        dispatchCsWebNotification(title, body, chatId) {
+            if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+            const opts = {
+                body: body,
+                icon: '/tandha-icon-192.png?v=5',
+                tag: 'tandha-cs-' + chatId,
+                data: { url: '/dashboard?tab=cs_inbox&app=cs&chat_id=' + chatId },
+            };
+            const navSw = (typeof navigator !== 'undefined' && navigator.serviceWorker) ? navigator.serviceWorker : null;
+            if (navSw && navSw.controller && typeof navSw.getRegistration === 'function') {
+                navSw.getRegistration().then((reg) => {
+                    if (reg && typeof reg.showNotification === 'function') {
+                        return reg.showNotification(title, opts);
+                    }
+                    throw new Error('no-reg');
+                }).catch(() => {
+                    try { new Notification(title, opts); } catch (_) {}
+                });
+                return;
+            }
+            try {
+                const notif = new Notification(title, opts);
+                notif.onclick = () => {
+                    try { window.focus(); } catch (_) {}
+                    this.setTab('cs_inbox').then(() => {
+                        if (chatId > 0) this.openCsChat(chatId);
+                    });
+                    if (typeof notif.close === 'function') notif.close();
+                };
             } catch (_) {}
         },
         startGlobalCsNotificationWatch() {
@@ -7645,33 +7677,18 @@ function dashboardApp() {
                 this.csNotifPollTimer = null;
             }
         },
-        downloadCsApk() {
-            if (window.__tandhaHasCsApk) {
-                window.location.href = '/download/cs-apk';
+        installCsWebApk() {
+            if (typeof window !== 'undefined' && typeof window.triggerTandhaInstallCsWebApk === 'function') {
+                window.triggerTandhaInstallCsWebApk();
                 return;
             }
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'info',
-                    title: 'APK TANDHA CS Siap Dibuild',
-                    html: '<div class="text-left text-xs text-slate-600 space-y-2 leading-relaxed">' +
-                        '<p>Source code Android <strong>TANDHA CS</strong> berada di folder <code>android-cs-apk/</code> dan otomatis dikompilasi oleh GitHub Actions (<code>build-cs-apk.yml</code>) menjadi <code>public/downloads/tandha-cs.apk</code> saat push ke branch <code>main</code>.</p>' +
-                        '<p>Sementara ini, Anda bisa mengaktifkan <strong>Notifikasi Web + Suara</strong> langsung dari browser HP atau desktop.</p>' +
-                        '</div>',
-                    confirmButtonText: 'Aktifkan Notifikasi Browser',
-                    showCancelButton: true,
-                    cancelButtonText: 'Tutup',
+                    title: 'Panduan Pasang WebAPK TANDHA CS',
+                    text: 'Di Safari iPhone: ketuk Bagikan (Share) -> Tambahkan ke Layar Utama (Add to Home Screen). Di Chrome: ketuk menu titik tiga -> Install App.',
                     confirmButtonColor: '#0D7A5F',
-                }).then((res) => {
-                    if (res.isConfirmed) {
-                        this.requestCsNotificationPermission();
-                    }
                 });
-            }
-        },
-        openApkServerSettings() {
-            if (this.hasAndroidCsBridge && window.TandhaCsBridge && typeof window.TandhaCsBridge.openServerSettings === 'function') {
-                try { window.TandhaCsBridge.openServerSettings(); } catch (_) {}
             }
         },
         openCsAgentModal() {
@@ -9540,12 +9557,10 @@ function dashboardApp() {
         logout() {
             this.stopDashboardCsPolling();
             this.stopGlobalCsNotificationWatch();
-            if (typeof window !== 'undefined' && window.TandhaCsBridge && typeof window.TandhaCsBridge.clearAuthSession === 'function') {
-                try { window.TandhaCsBridge.clearAuthSession(); } catch (_) {}
-            }
+            const nextLoginUrl = this.isCsWebAppContext() ? this.csLoginUrl() : '/login';
             localStorage.removeItem('pos_token');
             localStorage.removeItem('pos_user');
-            window.location.href = '/login';
+            window.location.href = nextLoginUrl;
         },
         moneyInput(num, maxDecimals = 0) {
             if (typeof window !== 'undefined' && typeof window.tandhaFormatDots === 'function') {
