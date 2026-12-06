@@ -75,24 +75,17 @@
     }
     @media (min-width: 640px) {
         .tandha-cb-panel {
-            width: min(444px, calc(100vw - 2.5rem));
-            height: min(580px, calc(100vh - 10.75rem));
-            height: min(580px, calc(100dvh - 8.25rem));
-            max-height: calc(100dvh - 7.5rem);
-            border-radius: 22px;
-            box-shadow: 0 28px 70px -14px rgba(6, 26, 21, 0.44);
-        }
-        .tandha-cb-panel.tandha-cb-panel-dashboard {
-            height: min(620px, calc(100vh - 3rem));
-            height: min(620px, calc(100dvh - 2.75rem));
+            width: min(500px, calc(100vw - 2rem));
+            height: min(640px, calc(100vh - 3.5rem));
+            height: min(640px, calc(100dvh - 3rem));
             max-height: calc(100dvh - 2.5rem);
+            border-radius: 22px;
+            box-shadow: 0 28px 70px -14px rgba(6, 26, 21, 0.52);
         }
         .tandha-cb-panel.tandha-cb-panel-expanded {
-            width: min(560px, calc(100vw - 2.5rem));
-            height: min(740px, calc(100dvh - 8.25rem));
-        }
-        .tandha-cb-panel.tandha-cb-panel-dashboard.tandha-cb-panel-expanded {
-            height: min(760px, calc(100dvh - 2.75rem));
+            width: min(680px, calc(100vw - 2rem));
+            height: min(760px, calc(100dvh - 2.5rem));
+            max-height: calc(100dvh - 2rem);
         }
     }
     .tandha-cb-header {
@@ -187,8 +180,8 @@
 </style>
 
 <div id="tandha-chatbot-root" x-data="tandhaChatbotWidget()" x-init="initChatbot()" x-show="shouldShowChatbot" class="print:hidden" x-cloak>
-    <!-- Single Clean Floating Launcher Pill (Public site & Login only; hidden on Dashboard so pagination & bottom controls are never covered) -->
-    <button x-show="!isDashboardHost" type="button" @click="toggleChat()"
+    <!-- Single Clean Floating Launcher Pill (Public site & Login only; hidden on Dashboard and while modal is open) -->
+    <button x-show="!isDashboardHost && !chatOpen" type="button" @click="toggleChat()"
         aria-label="Buka Asisten Tanya TANDHA"
         :class="csLauncherState === 'waiting' ? 'tandha-cb-launcher-waiting' : (csLauncherState === 'connected' ? 'tandha-cb-launcher-connected' : '')"
         class="tandha-cb-launcher bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 inline-flex items-center gap-2 sm:gap-3 h-10 sm:h-[50px] pl-2 pr-3 sm:pl-2.5 sm:pr-4 rounded-full text-white cursor-pointer">
@@ -219,7 +212,7 @@
             x-text="csUnreadCount"></span>
     </button>
 
-    <!-- Mobile Dimmed Backdrop (Clean Native Sheet Contrast on Phones) -->
+    <!-- Centered Desktop Modal / Mobile Bottom Sheet Overlay -->
     <div x-show="chatOpen"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0"
@@ -227,20 +220,20 @@
         x-transition:leave="transition ease-in duration-150"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        @click="chatOpen = false"
-        class="fixed inset-0 z-[940] bg-[#061813]/45 backdrop-blur-[2px] sm:hidden"></div>
-
-    <!-- Main Concierge Chat Panel (Mobile Bottom Sheet / Desktop Floating Popover) -->
-    <div x-show="chatOpen"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 translate-y-4 sm:scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave-end="opacity-0 translate-y-3 sm:scale-95"
+        @click.self="chatOpen = false"
         @keydown.window.escape="if (chatOpen) chatOpen = false"
-        :class="[(isExpanded ? 'tandha-cb-panel-expanded' : ''), (isDashboardHost ? 'tandha-cb-panel-dashboard sm:bottom-5' : 'sm:bottom-[5rem]')]"
-        class="tandha-cb-panel fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-5 z-[950] flex flex-col overflow-hidden text-left">
+        class="fixed inset-0 z-[950] bg-[#0D2620]/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+
+        <!-- Main Concierge Chat Panel (Mobile Bottom Sheet / Desktop Centered Modal) -->
+        <div x-show="chatOpen"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave-end="opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95"
+            :class="isExpanded ? 'tandha-cb-panel-expanded' : ''"
+            class="tandha-cb-panel flex flex-col overflow-hidden text-left">
 
         <!-- Atmospheric Emerald Hero Header (Borderless, zero white edge) -->
         <div class="tandha-cb-header shrink-0 px-3.5 pt-2 pb-3 sm:py-3 text-white">
@@ -272,17 +265,17 @@
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button type="button" @click="toggleExpand()" :title="isExpanded ? 'Perkecil jendela' : 'Perluas jendela'"
-                        class="hidden sm:inline-flex w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 items-center justify-center transition cursor-pointer">
-                        <svg x-show="!isExpanded" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
-                        <svg x-show="isExpanded" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                        class="hidden sm:inline-flex w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 items-center justify-center leading-none shrink-0 transition cursor-pointer">
+                        <svg x-show="!isExpanded" class="w-3.5 h-3.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                        <svg x-show="isExpanded" class="w-3.5 h-3.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
                     </button>
                     <button type="button" @click="resetChat()" title="Mulai ulang percakapan"
-                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 inline-flex items-center justify-center transition cursor-pointer">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border-0 inline-flex items-center justify-center leading-none shrink-0 transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     </button>
                     <button type="button" @click="chatOpen = false" aria-label="Tutup"
-                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white flex items-center justify-center border-0 transition cursor-pointer">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white inline-flex items-center justify-center leading-none border-0 shrink-0 transition cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0 block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                     </button>
                 </div>
             </div>
@@ -557,6 +550,7 @@
                 <span class="w-1.5 h-1.5 rounded-full" :class="(csStatus === 'queued_offhours' || (csSchedule && !csSchedule.is_open)) ? 'bg-amber-500' : 'bg-[#10B981]'"></span>
                 <span x-text="chatMode === 'cs_live' ? (csStatus === 'queued_offhours' ? ('Ditahan (' + csNextOpenShort + ')') : 'Live Chat Aktif') : (csSchedule && !csSchedule.is_open ? 'Titip Pesan CS →' : 'Tanya CS TANDHA →')"></span>
             </button>
+        </div>
         </div>
     </div>
 </div>
